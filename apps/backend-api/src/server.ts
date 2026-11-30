@@ -22,10 +22,10 @@ const startServer = async () => {
     startMembershipExpiryJob();
 
     // Start HTTP server.
-    httpServer.listen(ENV.PORT, () => {
-      console.log(`Server running on http://localhost:${ENV.PORT}`);
-      console.log('Socket.IO server initialized successfully.');
-    });
+    httpServer.listen(Number(ENV.PORT), '0.0.0.0', () => {
+        console.log(`Server running on http://0.0.0.0:${ENV.PORT}`);
+        console.log('Socket.IO server initialized successfully.');
+      });
   } catch (error) {
     console.error('Failed to start server:', error);
     process.exit(1);
