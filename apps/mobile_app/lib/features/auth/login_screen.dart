@@ -4,6 +4,8 @@ import 'package:dio/dio.dart';
 import '../../core/network/api_client.dart';
 import '../member/member_dashboard.dart';
 import '../trainer/trainer_dashboard.dart';
+import 'package:go_router/go_router.dart';
+import '../../core/routes/app_routes.dart';
 
 class LoginScreen extends StatefulWidget {
   const LoginScreen({super.key});
@@ -40,99 +42,113 @@ class _LoginScreenState extends State<LoginScreen> {
   }
 
   // CHECK EXISTING SESSION
-  Future<void> _checkExistingSession() async {
-    if (!mounted) return;
 
-    setState(() {
-      _isCheckingAuth = true;
-      _authCheckError = null;
-    });
+Future<void> _checkExistingSession() async {
+  if (!mounted) return;
 
-    try {
-      final token = await ApiClient.getAccessToken();
+  setState(() {
+    _isCheckingAuth = true;
+    _authCheckError = null;
+  });
 
-      // No saved token: show login screen
-      if (token == null || token.isEmpty) {
-        if (!mounted) return;
+  try {
+    final token = await ApiClient.getAccessToken();
 
-        setState(() {
-          _loggedInUser = null;
-          _loggedInUserRole = null;
-          _branchName = null;
-          _branchId = null;
-          _isCheckingAuth = false;
-        });
-
-        return;
-      }
-
-      // Verify saved token with protected API
-      final response = await ApiClient.dio.get(
-        'auth/sessions',
-      );
-
-      if (!mounted) return;
-
-      if (response.statusCode == 200) {
-        final savedUserName = await ApiClient.getUserName();
-        final savedUserRole = await ApiClient.getUserRole();
-        final branchDetails = _extractBranchDetails(response.data);
-
-        if (!mounted) return;
-
-        setState(() {
-          _loggedInUser = savedUserName ?? 'User';
-          _loggedInUserRole = savedUserRole?.toUpperCase();
-          _branchName = branchDetails['name'];
-          _branchId = branchDetails['id'];
-          _isCheckingAuth = false;
-        });
-      } else {
-        setState(() {
-          _loggedInUser = null;
-          _loggedInUserRole = null;
-          _branchName = null;
-          _branchId = null;
-          _isCheckingAuth = false;
-        });
-      }
-    } on DioException catch (error) {
-      if (!mounted) return;
-
-      final statusCode = error.response?.statusCode;
-
-      if (statusCode == 401) {
-        // Token is no longer accepted
-        await ApiClient.clearAccessToken();
-        await ApiClient.clearUserName();
-        await ApiClient.clearUserRole();
-
-        if (!mounted) return;
-
-        setState(() {
-          _loggedInUser = null;
-          _loggedInUserRole = null;
-          _authCheckError = null;
-          _isCheckingAuth = false;
-        });
-      } else {
-        // Network/server error: don't delete token
-        setState(() {
-          _authCheckError =
-              'Unable to verify your session. Please try again.';
-          _isCheckingAuth = false;
-        });
-      }
-    } catch (error) {
+    if (token == null || token.isEmpty) {
       if (!mounted) return;
 
       setState(() {
+        _loggedInUser = null;
+        _loggedInUserRole = null;
+        _branchName = null;
+        _branchId = null;
+        _isCheckingAuth = false;
+      });
+
+      return;
+    }
+
+    final response = await ApiClient.dio.get('auth/sessions');
+
+    if (response.statusCode == 200) {
+      final savedUserName = await ApiClient.getUserName();
+      final savedUserRole = await ApiClient.getUserRole();
+      final branchDetails = _extractBranchDetails(response.data);
+
+      if (!mounted) return;
+
+      final role = savedUserRole?.toUpperCase();
+
+      setState(() {
+        _loggedInUser = savedUserName ?? 'User';
+        _loggedInUserRole = role;
+        _branchName = branchDetails['name'];
+        _branchId = branchDetails['id'];
+        _isCheckingAuth = false;
+      });
+
+      final dashboardData = {
+  'userName': savedUserName ?? 'User',
+  'branchName': branchDetails['name'] ?? 'Branch not assigned',
+  'branchId': branchDetails['id'] ?? 'N/A',
+};
+
+if (role == 'MEMBER') {
+  context.go(
+    AppRoutes.memberDashboard,
+    extra: dashboardData,
+  );
+} else if (role == 'TRAINER') {
+  context.go(
+    AppRoutes.trainerDashboard,
+    extra: dashboardData,
+  );
+} else {
+  await ApiClient.clearSession();
+
+  if (!mounted) return;
+
+  setState(() {
+    _loggedInUser = null;
+    _loggedInUserRole = null;
+    _isCheckingAuth = false;
+  });
+} 
+    }
+  } on DioException catch (error) {
+    if (!mounted) return;
+
+    final statusCode = error.response?.statusCode;
+
+    if (statusCode == 401) {
+      await ApiClient.clearSession();
+
+      if (!mounted) return;
+
+      setState(() {
+        _loggedInUser = null;
+        _loggedInUserRole = null;
+        _authCheckError = null;
+        _isCheckingAuth = false;
+      });
+    } else {
+      setState(() {
         _authCheckError =
-            'Something went wrong while checking your session.';
+            'Unable to verify your session. Please try again.';
         _isCheckingAuth = false;
       });
     }
+  } catch (error) {
+    if (!mounted) return;
+
+    setState(() {
+      _authCheckError =
+          'Something went wrong while checking your session.';
+      _isCheckingAuth = false;
+    });
   }
+}
+
 
   @override
   void dispose() {
@@ -212,7 +228,7 @@ class _LoginScreenState extends State<LoginScreen> {
       );
 
       final responseData = response.data;
-      debugPrint('LOGIN RESPONSE: ${response.data}');
+      
 
       Map<String, dynamic>? payload;
 
@@ -239,6 +255,7 @@ class _LoginScreenState extends State<LoginScreen> {
 
       // Save access token securely
       await ApiClient.saveAccessToken(token);
+      //await ApiClient.saveAccessToken('invalid_test_token');
 
       final userData = payload?['user'];
       final branchDetails = _extractBranchDetails(userData ?? payload);
@@ -273,11 +290,50 @@ class _LoginScreenState extends State<LoginScreen> {
       if (!mounted) return;
 
       setState(() {
-        _loggedInUser = userName;
-        _loggedInUserRole = userRole;
-        _branchName = branchName;
-        _branchId = branchId;
-      });
+  _loggedInUser = userName;
+  _loggedInUserRole = userRole;
+  _branchName = branchName;
+  _branchId = branchId;
+});
+
+if (userRole == 'MEMBER') {
+  context.go(
+    AppRoutes.memberDashboard,
+    extra: {
+      'userName': userName,
+      'branchName': branchName ?? 'Branch not assigned',
+      'branchId': branchId ?? 'N/A',
+    },
+  );
+} else if (userRole == 'TRAINER') {
+  context.go(
+    AppRoutes.trainerDashboard,
+    extra: {
+      'userName': userName,
+      'branchName': branchName ?? 'Branch not assigned',
+      'branchId': branchId ?? 'N/A',
+    },
+  );
+} else {
+  await ApiClient.clearSession();
+
+  if (!mounted) return;
+
+  setState(() {
+    _loggedInUser = null;
+    _loggedInUserRole = null;
+    _branchName = null;
+    _branchId = null;
+  });
+
+  ScaffoldMessenger.of(context).showSnackBar(
+    const SnackBar(
+      content: Text('Your account role is not supported in this app.'),
+      backgroundColor: Colors.red,
+    ),
+  );
+  return;
+}
 
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(
@@ -319,22 +375,31 @@ class _LoginScreenState extends State<LoginScreen> {
   }
 
   // LOGOUT
-  Future<void> _logout() async {
-    await ApiClient.clearAccessToken();
-    await ApiClient.clearUserName();
-    await ApiClient.clearUserRole();
-
-    if (!mounted) return;
-
-    setState(() {
-      _loggedInUser = null;
-      _loggedInUserRole = null;
-      _branchName = null;
-      _branchId = null;
-      _passwordController.clear();
-      _authCheckError = null;
-    });
+  
+Future<void> _logout() async {
+  try {
+    await ApiClient.dio.post('auth/logout');
+  } catch (error) {
+    debugPrint('Logout API request failed.');
+  } finally {
+    await ApiClient.clearSession();
   }
+
+  if (!mounted) return;
+
+  setState(() {
+    _loggedInUser = null;
+    _loggedInUserRole = null;
+    _branchName = null;
+    _branchId = null;
+    _passwordController.clear();
+    _authCheckError = null;
+    _isCheckingAuth = false;
+  });
+
+  context.go(AppRoutes.login);
+}
+
 
   // ROLE-BASED DASHBOARD
   Widget _buildRoleDashboard() {
@@ -622,17 +687,23 @@ class _LoginScreenState extends State<LoginScreen> {
                     hint: 'Enter your email',
                     icon: Icons.mail_outline_rounded,
                   ),
-                  validator: (value) {
-                    if (value == null || value.trim().isEmpty) {
-                      return 'Please enter your email';
-                    }
+                 validator: (value) {
+                  final email = value?.trim() ?? '';
 
-                    if (!value.contains('@')) {
-                      return 'Please enter a valid email';
-                    }
+                  if (email.isEmpty) {
+                    return 'Please enter your email';
+                  }
 
-                    return null;
-                  },
+                  final emailRegex = RegExp(
+                    r'^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}$',
+                  );
+
+                  if (!emailRegex.hasMatch(email)) {
+                    return 'Please enter a valid email address';
+                  }
+
+                  return null;
+                },
                 ),
 
                 const SizedBox(height: 20),
