@@ -3,6 +3,7 @@ import { verifyAccessToken } from '../utils/jwt';
 import { User } from '../models/User.model';
 import { Branch } from '../models/Branch.model';
 import { UserRole } from '../constants/roles.enum';
+import { Member, MemberStatus } from '../models/Member.model';
 
 export interface AuthRequest extends Request {
   user?: {
@@ -80,6 +81,29 @@ export const authenticate = async (
         });
       }
     }
+
+    // Validate Member account status on every authenticated request.
+if (user.role === UserRole.MEMBER) {
+  const member = await Member.findOne({
+    userId: user._id,
+  }).select('_id memberId status');
+
+  if (!member) {
+    return res.status(403).json({
+      success: false,
+      message:
+        'Member profile not found. Please contact your gym administrator.',
+    });
+  }
+
+  if (member.status !== MemberStatus.ACTIVE) {
+    return res.status(403).json({
+      success: false,
+      message:
+        'Your membership account is currently inactive. Please contact your gym administrator for assistance.',
+    });
+  }
+}
 
     // Always use the latest role and branch from the database.
     req.user = {

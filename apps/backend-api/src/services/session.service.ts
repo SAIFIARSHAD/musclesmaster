@@ -3,6 +3,7 @@ import mongoose from 'mongoose';
 
 import { Session } from '../models/Session.model';
 import { User } from '../models/User.model';
+import { Member, MemberStatus } from '../models/Member.model';
 
 import {
   generateAccessToken,
@@ -101,6 +102,7 @@ export const getSessionOwnerByRefreshToken = async (
   };
 };
 
+
 export const rotateRefreshToken = async (
   refreshToken: string,
   meta: SessionMeta = {}
@@ -136,15 +138,62 @@ export const rotateRefreshToken = async (
   const user = await User.findById(payload.userId);
 
   if (!user || !user.isActive) {
-    session.isRevoked = true;
-    await session.save();
+    await Session.updateMany(
+      { userId: payload.userId, isRevoked: false },
+      { $set: { isRevoked: true } }
+    );
 
     throw Object.assign(new Error('User account is unavailable'), {
       statusCode: 401,
     });
   }
 
-  // Revoke the old refresh token before issuing a replacement.
+  // Validate Member status before issuing new tokens.
+  let memberRecord: {
+    _id: mongoose.Types.ObjectId;
+    memberId: string;
+  } | null = null;
+
+  if (user.role === 'MEMBER') {
+    const member = await Member.findOne({
+      userId: user._id,
+    }).select('_id memberId status');
+
+    if (!member) {
+      await Session.updateMany(
+        { userId: user._id, isRevoked: false },
+        { $set: { isRevoked: true } }
+      );
+
+      throw Object.assign(
+        new Error(
+          'Member profile not found. Please contact your gym administrator.'
+        ),
+        { statusCode: 403 }
+      );
+    }
+
+    if (member.status !== MemberStatus.ACTIVE) {
+      await Session.updateMany(
+        { userId: user._id, isRevoked: false },
+        { $set: { isRevoked: true } }
+      );
+
+      throw Object.assign(
+        new Error(
+          'Your membership account is currently inactive. Please contact your gym administrator for assistance.'
+        ),
+        { statusCode: 403 }
+      );
+    }
+
+    memberRecord = {
+      _id: member._id,
+      memberId: member.memberId,
+    };
+  }
+
+  // Revoke old refresh token before issuing replacement.
   session.isRevoked = true;
   await session.save();
 
@@ -158,9 +207,16 @@ export const rotateRefreshToken = async (
       email: user.email,
       role: user.role,
       branchId: user.branchId,
+      ...(memberRecord
+        ? {
+            memberRecordId: memberRecord._id,
+            memberCode: memberRecord.memberId,
+          }
+        : {}),
     },
   };
 };
+
 
 export const revokeSessionByRefreshToken = async (
   refreshToken: string

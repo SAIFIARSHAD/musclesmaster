@@ -6,6 +6,7 @@ import { generateOtp, hashOtp } from '../utils/otp';
 import { sendEmail } from './email.service';
 import { resetPasswordEmailTemplate } from '../templates/resetPasswordEmail';
 import { createSession, revokeAllUserSessions } from './session.service';
+import { Member, MemberStatus } from '../models/Member.model';
 
 type LoginMeta = {
   userAgent?: string;
@@ -17,18 +18,31 @@ const LOCKOUT_DURATION_MS = 15 * 60 * 1000;
 const OTP_EXPIRY_MS = 10 * 60 * 1000;
 const RESET_TOKEN_EXPIRY_MS = 10 * 60 * 1000;
 
-const getUserResponse = (user: {
-  _id: unknown;
-  name: string;
-  email: string;
-  role: string;
-  branchId?: string;
-}) => ({
+const getUserResponse = (
+  user: {
+    _id: unknown;
+    name: string;
+    email: string;
+    role: string;
+    branchId?: string;
+  },
+  member?: {
+    _id: unknown;
+    memberId: string;
+  }
+) => ({
   id: user._id,
   name: user.name,
   email: user.email,
   role: user.role,
   branchId: user.branchId,
+
+  ...(member
+    ? {
+        memberRecordId: member._id,
+        memberCode: member.memberId,
+      }
+    : {}),
 });
 
 /**
@@ -67,6 +81,7 @@ const writeAuditLog = async (
 };
 
 const normalizeEmail = (email: string) => email.trim().toLowerCase();
+
 
 export const loginUser = async (
   email: string,
@@ -117,7 +132,9 @@ export const loginUser = async (
     });
 
     throw Object.assign(
-      new Error('Account is temporarily locked. Please try again after 15 minutes.'),
+      new Error(
+        'Account is temporarily locked. Please try again after 15 minutes.'
+      ),
       { statusCode: 423 }
     );
   }
@@ -141,7 +158,10 @@ export const loginUser = async (
     if (attempts >= MAX_FAILED_LOGIN_ATTEMPTS) {
       user.lockUntil = new Date(Date.now() + LOCKOUT_DURATION_MS);
       user.failedLoginAttempts = 0;
-      message = 'Too many failed login attempts. Account is locked for 15 minutes.';
+
+      message =
+        'Too many failed login attempts. Account is locked for 15 minutes.';
+
       reason = 'Account locked after 5 failed login attempts';
       statusCode = 423;
     }
@@ -160,10 +180,66 @@ export const loginUser = async (
     throw Object.assign(new Error(message), { statusCode });
   }
 
+  // MEMBER ACCOUNT VALIDATION
+  // This check happens before session creation.
+  let memberRecord: {
+    _id: mongoose.Types.ObjectId;
+    memberId: string;
+  } | null = null;
+
+  if (user.role === 'MEMBER') {
+    const member = await Member.findOne({
+      userId: user._id,
+    }).select('_id memberId status');
+
+    if (!member) {
+      await writeAuditLog({
+        userId: String(user._id),
+        email: user.email,
+        action: 'LOGIN',
+        status: 'FAILED',
+        ...meta,
+        reason: 'Member profile not found',
+      });
+
+      throw Object.assign(
+        new Error(
+          'Member profile not found. Please contact your gym administrator.'
+        ),
+        { statusCode: 403 }
+      );
+    }
+
+    if (member.status !== MemberStatus.ACTIVE) {
+      await writeAuditLog({
+        userId: String(user._id),
+        email: user.email,
+        action: 'LOGIN',
+        status: 'FAILED',
+        ...meta,
+        reason: 'Member account is inactive',
+      });
+
+      throw Object.assign(
+        new Error(
+          'Your membership account is currently inactive. Please contact your gym administrator for assistance.'
+        ),
+        { statusCode: 403 }
+      );
+    }
+
+    memberRecord = {
+      _id: member._id,
+      memberId: member.memberId,
+    };
+  }
+
+  // Reset failed login attempts after all account checks pass.
   user.failedLoginAttempts = 0;
   user.lockUntil = undefined;
   await user.save();
 
+  // Session is created only after successful validation.
   const { accessToken, refreshToken } = await createSession(user, meta);
 
   await writeAuditLog({
@@ -177,9 +253,10 @@ export const loginUser = async (
   return {
     accessToken,
     refreshToken,
-    user: getUserResponse(user),
+    user: getUserResponse(user, memberRecord ?? undefined),
   };
 };
+
 
 export const forgotPassword = async (email: string) => {
   const normalizedEmail = normalizeEmail(email);

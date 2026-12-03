@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:dio/dio.dart';
+import 'forgot_password_screen.dart';
 
 import '../../core/network/api_client.dart';
 import '../member/member_dashboard.dart';
@@ -751,6 +752,37 @@ Future<void> _logout() async {
                 ),
 
                 const SizedBox(height: 28),
+
+                Align(
+  alignment: Alignment.centerRight,
+  child: TextButton(
+    onPressed: () {
+      Navigator.push(
+        context,
+        MaterialPageRoute(
+          builder: (context) =>
+              const ForgotPasswordScreen(),
+        ),
+      );
+    },
+    style: TextButton.styleFrom(
+      foregroundColor: _lightOrange,
+      padding: const EdgeInsets.symmetric(
+        horizontal: 4,
+        vertical: 8,
+      ),
+    ),
+    child: const Text(
+      'Forgot Password?',
+      style: TextStyle(
+        fontSize: 13,
+        fontWeight: FontWeight.w700,
+      ),
+    ),
+  ),
+),
+
+const SizedBox(height: 16),
 
                 // LOGIN BUTTON
                 SizedBox(

@@ -1,4 +1,3 @@
-
 import 'dart:io';
 
 import 'package:cookie_jar/cookie_jar.dart';
@@ -11,7 +10,8 @@ class ApiClient {
   ApiClient._();
 
   static const String baseUrl =
-      'https://musclesmaster.onrender.com/api/';
+      //'https://musclesmaster.onrender.com/api/';
+      'http://192.168.0.128:5000/api/';
 
   static const String accessTokenKey = 'mm_access_token';
   static const String userNameKey = 'mm_user_name';

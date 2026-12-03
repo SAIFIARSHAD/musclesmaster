@@ -1,6 +1,9 @@
 import 'package:material_ui/material_ui.dart';
 
-class MemberDashboard extends StatelessWidget {
+import 'membership_model.dart';
+import 'membership_service.dart';
+
+class MemberDashboard extends StatefulWidget {
   final String userName;
   final String branchName;
   final String branchId;
@@ -13,6 +16,50 @@ class MemberDashboard extends StatelessWidget {
     this.branchName = 'Branch not assigned',
     this.branchId = 'N/A',
   });
+
+  @override
+  State<MemberDashboard> createState() => _MemberDashboardState();
+}
+
+class _MemberDashboardState extends State<MemberDashboard> {
+  String get userName => widget.userName;
+  String get branchName => widget.branchName;
+  String get branchId => widget.branchId;
+  VoidCallback get onLogout => widget.onLogout;
+
+  List<MembershipModel> _memberships = [];
+  bool _isMembershipLoading = true;
+  String? _membershipError;
+
+  @override
+  void initState() {
+    super.initState();
+    _fetchMembership();
+  }
+
+  Future<void> _fetchMembership() async {
+    setState(() {
+      _isMembershipLoading = true;
+      _membershipError = null;
+    });
+
+    try {
+      final memberships = await MembershipService.getMyMemberships();
+      if (!mounted) return;
+
+      setState(() {
+        _memberships = memberships;
+        _isMembershipLoading = false;
+      });
+    } catch (error) {
+      if (!mounted) return;
+
+      setState(() {
+        _membershipError = error.toString();
+        _isMembershipLoading = false;
+      });
+    }
+  }
 
   static const Color _navy = Color(0xFF07111D);
   static const Color _navyLight = Color(0xFF102438);
@@ -287,6 +334,252 @@ class MemberDashboard extends StatelessWidget {
   // ---------------------------------------------------------
 
   Widget _buildMembershipCard() {
+    if (_isMembershipLoading) {
+      return _membershipContainer(
+        child: const Center(
+          child: Padding(
+            padding: EdgeInsets.all(20),
+            child: CircularProgressIndicator(color: _orangeLight),
+          ),
+        ),
+      );
+    }
+
+    if (_membershipError != null) {
+      return _membershipContainer(
+        child: Column(
+          children: [
+            const Icon(
+              Icons.error_outline_rounded,
+              color: Colors.orangeAccent,
+              size: 30,
+            ),
+            const SizedBox(height: 8),
+            const Text(
+              'Unable to load membership',
+              style: TextStyle(
+                color: Colors.white,
+                fontWeight: FontWeight.w700,
+              ),
+            ),
+            const SizedBox(height: 8),
+            Text(
+              _membershipError!,
+              textAlign: TextAlign.center,
+              style: const TextStyle(color: _textMuted, fontSize: 11),
+            ),
+            TextButton(
+              onPressed: _fetchMembership,
+              child: const Text(
+                'Retry',
+                style: TextStyle(color: _orangeLight),
+              ),
+            ),
+          ],
+        ),
+      );
+    }
+
+    if (_memberships.isEmpty) {
+      return _membershipContainer(
+        child: const Column(
+          children: [
+            Icon(
+              Icons.workspace_premium_rounded,
+              color: Color(0xFFFFB52E),
+              size: 38,
+            ),
+            SizedBox(height: 10),
+            Text(
+              'No Membership Found',
+              style: TextStyle(
+                color: Colors.white,
+                fontSize: 16,
+                fontWeight: FontWeight.w800,
+              ),
+            ),
+            SizedBox(height: 5),
+            Text(
+              'Contact your gym reception to get started.',
+              textAlign: TextAlign.center,
+              style: TextStyle(color: _textMuted, fontSize: 11),
+            ),
+          ],
+        ),
+      );
+    }
+
+    final membership = _memberships.firstWhere(
+      (item) => item.isActive,
+      orElse: () => _memberships.first,
+    );
+
+    final remainingDays = membership.remainingDays;
+
+    final statusColor = membership.isActive
+        ? const Color(0xFF39D353)
+        : membership.isPending
+            ? Colors.orangeAccent
+            : membership.isFrozen
+                ? Colors.lightBlueAccent
+                : Colors.redAccent;
+
+    return _membershipContainer(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Container(
+                height: 48,
+                width: 48,
+                decoration: BoxDecoration(
+                  color: _orange.withValues(alpha: 0.12),
+                  borderRadius: BorderRadius.circular(14),
+                ),
+                child: const Icon(
+                  Icons.workspace_premium_rounded,
+                  color: Color(0xFFFFB52E),
+                  size: 31,
+                ),
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    const Text(
+                      'My Membership',
+                      style: TextStyle(color: _textMuted, fontSize: 11),
+                    ),
+                    const SizedBox(height: 4),
+                    Text(
+                      membership.planName,
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                      style: const TextStyle(
+                        color: Colors.white,
+                        fontSize: 15,
+                        fontWeight: FontWeight.w800,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(width: 8),
+              Container(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 10,
+                  vertical: 6,
+                ),
+                decoration: BoxDecoration(
+                  color: statusColor.withValues(alpha: 0.13),
+                  borderRadius: BorderRadius.circular(20),
+                  border: Border.all(
+                    color: statusColor.withValues(alpha: 0.5),
+                  ),
+                ),
+                child: Text(
+                  membership.status,
+                  style: TextStyle(
+                    color: statusColor,
+                    fontSize: 10,
+                    fontWeight: FontWeight.w800,
+                  ),
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 20),
+          Row(
+            children: [
+              Expanded(
+                child: _membershipDateInfo(
+                  'START DATE',
+                  _formatMembershipDate(membership.startDate),
+                ),
+              ),
+              Expanded(
+                child: _membershipDateInfo(
+                  'EXPIRY DATE',
+                  _formatMembershipDate(membership.endDate),
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 16),
+          Container(
+            width: double.infinity,
+            padding: const EdgeInsets.all(12),
+            decoration: BoxDecoration(
+              color: Colors.black.withValues(alpha: 0.15),
+              borderRadius: BorderRadius.circular(14),
+            ),
+            child: Row(
+              children: [
+                const Icon(
+                  Icons.hourglass_bottom_rounded,
+                  color: _orangeLight,
+                  size: 22,
+                ),
+                const SizedBox(width: 10),
+                Expanded(
+                  child: Text(
+                    membership.isPending
+                        ? 'Awaiting payment confirmation'
+                        : membership.isFrozen
+                            ? 'Your membership is currently frozen'
+                            : membership.isExpired
+                                ? 'Your membership has expired'
+                                : remainingDays == null
+                                    ? 'Expiry information unavailable'
+                                    : remainingDays < 0
+                                        ? 'Membership expired'
+                                        : remainingDays == 0
+                                            ? 'Expires today'
+                                            : '$remainingDays days remaining',
+                    style: const TextStyle(
+                      color: Colors.white,
+                      fontSize: 12,
+                      fontWeight: FontWeight.w700,
+                    ),
+                  ),
+                ),
+                const SizedBox(width: 8),
+                Text(
+                  '₹${membership.agreedAmount.toStringAsFixed(0)}',
+                  style: const TextStyle(
+                    color: _orangeLight,
+                    fontSize: 14,
+                    fontWeight: FontWeight.w900,
+                  ),
+                ),
+              ],
+            ),
+          ),
+          if (membership.branchName.isNotEmpty) ...[
+            const SizedBox(height: 12),
+            Row(
+              children: [
+                const Icon(
+                  Icons.location_on_outlined,
+                  color: _textMuted,
+                  size: 16,
+                ),
+                const SizedBox(width: 5),
+                Text(
+                  membership.branchName,
+                  style: const TextStyle(color: _textMuted, fontSize: 11),
+                ),
+              ],
+            ),
+          ],
+        ],
+      ),
+    );
+  }
+
+  Widget _membershipContainer({required Widget child}) {
     return Container(
       margin: const EdgeInsets.symmetric(horizontal: 20),
       padding: const EdgeInsets.all(16),
@@ -299,50 +592,45 @@ class MemberDashboard extends StatelessWidget {
         borderRadius: BorderRadius.circular(22),
         border: Border.all(color: _cardBorder),
       ),
-      child: Row(
-        children: [
-          Container(
-            height: 54,
-            width: 54,
-            decoration: BoxDecoration(
-              color: _orange.withValues(alpha: 0.12),
-              borderRadius: BorderRadius.circular(16),
-            ),
-            child: const Icon(
-              Icons.workspace_premium_rounded,
-              color: Color(0xFFFFB52E),
-              size: 34,
-            ),
-          ),
-          const SizedBox(width: 13),
-          const Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  'My Membership',
-                  style: TextStyle(
-                    color: Colors.white,
-                    fontSize: 15,
-                    fontWeight: FontWeight.w800,
-                  ),
-                ),
-                SizedBox(height: 7),
-                Text(
-                  'View your membership status',
-                  style: TextStyle(color: _textMuted, fontSize: 11),
-                ),
-              ],
-            ),
-          ),
-          const Icon(
-            Icons.arrow_forward_rounded,
-            color: _orangeLight,
-            size: 22,
-          ),
-        ],
-      ),
+      child: child,
     );
+  }
+
+  Widget _membershipDateInfo(String label, String value) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(
+          label,
+          style: const TextStyle(
+            color: _textMuted,
+            fontSize: 9,
+            fontWeight: FontWeight.w700,
+            letterSpacing: 0.6,
+          ),
+        ),
+        const SizedBox(height: 6),
+        Text(
+          value,
+          style: const TextStyle(
+            color: Colors.white,
+            fontSize: 12,
+            fontWeight: FontWeight.w700,
+          ),
+        ),
+      ],
+    );
+  }
+
+  String _formatMembershipDate(DateTime? date) {
+    if (date == null) return 'N/A';
+
+    const months = [
+      'Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun',
+      'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec',
+    ];
+
+    return '${date.day} ${months[date.month - 1]} ${date.year}';
   }
 
   // ---------------------------------------------------------
