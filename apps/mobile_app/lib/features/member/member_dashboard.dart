@@ -1,4 +1,6 @@
 import 'package:material_ui/material_ui.dart';
+import 'member_profile_screen.dart';
+import 'membership_details_screen.dart';
 
 import 'membership_model.dart';
 import 'membership_service.dart';
@@ -1072,81 +1074,103 @@ class _MemberDashboardState extends State<MemberDashboard> {
   // BOTTOM NAVIGATION
   // ---------------------------------------------------------
 
-  Widget _buildBottomNavigation(BuildContext context) {
-    final items = [
-      (icon: Icons.home_rounded, title: 'Home'),
-      (icon: Icons.fitness_center_rounded, title: 'Workouts'),
-      (icon: Icons.calendar_month_rounded, title: 'Attendance'),
-      (icon: Icons.workspace_premium_rounded, title: 'Membership'),
-      (icon: Icons.person_outline_rounded, title: 'Profile'),
-    ];
 
-    return Container(
-      decoration: BoxDecoration(
-        color: const Color(0xFF0B1B2A),
-        border: Border(
-          top: BorderSide(color: _cardBorder.withValues(alpha: 0.8)),
+Widget _buildBottomNavigation(BuildContext context) {
+  final items = [
+    (icon: Icons.home_rounded, title: 'Home'),
+    (icon: Icons.fitness_center_rounded, title: 'Workouts'),
+    (icon: Icons.calendar_month_rounded, title: 'Attendance'),
+    (icon: Icons.workspace_premium_rounded, title: 'Membership'),
+    (icon: Icons.person_outline_rounded, title: 'Profile'),
+  ];
+
+  return Container(
+    decoration: BoxDecoration(
+      color: const Color(0xFF0B1B2A),
+      border: Border(
+        top: BorderSide(
+          color: _cardBorder.withValues(alpha: 0.8),
         ),
       ),
-      child: SafeArea(
-        top: false,
-        child: Padding(
-          padding: const EdgeInsets.fromLTRB(8, 10, 8, 8),
-          child: Row(
-            children: items.asMap().entries.map((entry) {
-              final index = entry.key;
-              final item = entry.value;
-              final selected = index == 0;
+    ),
+    child: SafeArea(
+      top: false,
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(8, 10, 8, 8),
+        child: Row(
+          children: items.asMap().entries.map((entry) {
+            final index = entry.key;
+            final item = entry.value;
+            final selected = index == 0;
 
-              return Expanded(
-                child: InkWell(
-                  onTap: selected
-                      ? null
-                      : () => _showMessage(context, item.title),
-                  borderRadius: BorderRadius.circular(14),
-                  child: Padding(
-                    padding: const EdgeInsets.symmetric(vertical: 6),
-                    child: Column(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        Icon(
-                          item.icon,
+            return Expanded(
+              child: InkWell(
+                onTap: selected
+                    ? null
+                    : () {
+                        if (item.title == 'Profile') {
+                          Navigator.push(
+                            context,
+                            MaterialPageRoute(
+                              builder: (_) => const MemberProfileScreen(),
+                            ),
+                          );
+                        } else if (item.title == 'Membership') {
+                          Navigator.push(
+                            context,
+                            MaterialPageRoute(
+                              builder: (_) => const MembershipDetailsScreen(),
+                            ),
+                          );
+                        } else {
+                          _showMessage(context, item.title);
+                        }
+                      },
+                borderRadius: BorderRadius.circular(14),
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(vertical: 6),
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Icon(
+                        item.icon,
+                        color: selected ? _orangeLight : _textMuted,
+                        size: 23,
+                      ),
+                      const SizedBox(height: 5),
+                      Text(
+                        item.title,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(
                           color: selected ? _orangeLight : _textMuted,
-                          size: 23,
+                          fontSize: 9,
+                          fontWeight: selected
+                              ? FontWeight.w800
+                              : FontWeight.w500,
                         ),
-                        const SizedBox(height: 5),
-                        Text(
-                          item.title,
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: TextStyle(
-                            color: selected ? _orangeLight : _textMuted,
-                            fontSize: 9,
-                            fontWeight: selected
-                                ? FontWeight.w800
-                                : FontWeight.w500,
-                          ),
+                      ),
+                      const SizedBox(height: 5),
+                      Container(
+                        height: 3,
+                        width: selected ? 32 : 0,
+                        decoration: BoxDecoration(
+                          color: _orange,
+                          borderRadius: BorderRadius.circular(10),
                         ),
-                        const SizedBox(height: 5),
-                        Container(
-                          height: 3,
-                          width: selected ? 32 : 0,
-                          decoration: BoxDecoration(
-                            color: _orange,
-                            borderRadius: BorderRadius.circular(10),
-                          ),
-                        ),
-                      ],
-                    ),
+                      ),
+                    ],
                   ),
                 ),
-              );
-            }).toList(),
-          ),
+              ),
+            );
+          }).toList(),
         ),
       ),
-    );
-  }
+    ),
+  );
+}
+
 
   // ---------------------------------------------------------
   // MESSAGE HELPER

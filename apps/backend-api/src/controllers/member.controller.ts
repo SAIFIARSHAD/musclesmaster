@@ -14,6 +14,7 @@ import {
 } from '../services/member.service';
 import { UserRole } from '../constants/roles.enum';
 import { MemberStatus } from '../models/Member.model';
+import { generateMyMemberQr } from '../services/memberQr.service';
 
 const getErrorStatus = (error: unknown, fallback = 500): number => {
   if (typeof error !== 'object' || error === null) {
@@ -405,6 +406,43 @@ export const transferMemberBranchHandler = async (
       message: getErrorMessage(
         error,
         'Unable to transfer member to another branch',
+      ),
+    });
+  }
+};
+/**
+ * POST /api/members/my-qr
+ * Generate QR for the currently logged-in member.
+ */
+export const generateMyMemberQrHandler = async (
+  req: AuthRequest,
+  res: Response,
+) => {
+  try {
+    const actor = getActor(req);
+
+    if (!actor) {
+      return res.status(401).json({
+        success: false,
+        message: 'Unauthorized',
+      });
+    }
+
+    const result = await generateMyMemberQr(actor);
+
+    return res.status(200).json({
+      success: true,
+      message: result.message,
+      data: result,
+    });
+  } catch (error: unknown) {
+    console.error('Generate my member QR error:', error);
+
+    return res.status(getErrorStatus(error)).json({
+      success: false,
+      message: getErrorMessage(
+        error,
+        'Unable to generate your QR code',
       ),
     });
   }

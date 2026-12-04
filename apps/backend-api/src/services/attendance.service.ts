@@ -31,6 +31,20 @@ const fail = (
   throw Object.assign(new Error(message), { statusCode });
 };
 
+const validateQrExpiry = (member: {
+  qrTokenExpiresAt?: Date | null;
+}) => {
+  if (
+    !member.qrTokenExpiresAt ||
+    new Date(member.qrTokenExpiresAt).getTime() <= Date.now()
+  ) {
+    return fail(
+      'QR code has expired. Please refresh your QR code.',
+      410,
+    );
+  }
+};
+
 const isValidDateKey = (value: string): boolean => {
   if (!/^\d{4}-\d{2}-\d{2}$/.test(value)) {
     return false;
@@ -163,6 +177,7 @@ export const checkInByQr = async (
   if (!member) {
     return fail('Invalid or unrecognized member QR code.', 404);
   }
+  validateQrExpiry(member);
 
   if (member.status !== MemberStatus.ACTIVE) {
     return fail('This member account is inactive.', 400);
@@ -437,6 +452,7 @@ export const checkOutByQr = async (
   if (!member) {
     return fail('Invalid or unrecognized member QR code.', 404);
   }
+  validateQrExpiry(member);
 
   if (member.status !== MemberStatus.ACTIVE) {
     return fail('This member account is inactive.', 400);
@@ -541,6 +557,7 @@ export const processQrAttendance = async (
   if (!member) {
     return fail('Invalid or unrecognized member QR code.', 404);
   }
+  validateQrExpiry(member);
 
   if (String(member.branchId) !== actor.branchId) {
     return fail(
@@ -555,10 +572,17 @@ export const processQrAttendance = async (
 
   // Atomically acquire the member QR lock.
   const lockedMember = await Member.findOneAndUpdate(
-    {
-      _id: member._id,
-      branchId: new mongoose.Types.ObjectId(actor.branchId),
-      $and: [
+  {
+    _id: member._id,
+    branchId: new mongoose.Types.ObjectId(actor.branchId),
+
+    // Accept only the latest generated QR token.
+    qrTokenHash: tokenHash,
+
+    // QR must not be expired.
+    qrTokenExpiresAt: { $gt: now },
+
+    $and: [
         {
           $or: [
             { qrAttendanceCooldownUntil: null },
@@ -585,34 +609,54 @@ export const processQrAttendance = async (
     { new: true, updatePipeline: true, },
   );
 
-  if (!lockedMember) {
-    const latestMember = await Member.findById(member._id);
+if (!lockedMember) {
+  const latestMember = await Member.findById(member._id)
+    .select('+qrTokenHash');
 
-    const activeUntil =
-      latestMember?.qrAttendanceCooldownUntil ||
-      latestMember?.qrAttendanceLockUntil ||
-      new Date(Date.now() + 30 * 1000);
-
-    const retryAfterSeconds = Math.max(
-      1,
-      Math.ceil((activeUntil.getTime() - Date.now()) / 1000),
-    );
-
-    throw Object.assign(
-      new Error('This member QR code is temporarily blocked.'),
-      {
-        statusCode: 429,
-        data: {
-          member: {
-            memberId: member.memberId,
-            name: `${member.firstName} ${member.lastName}`,
-          },
-          cooldownUntil: activeUntil.toISOString(),
-          retryAfterSeconds,
-        },
-      },
+  // QR was refreshed, revoked or expired.
+  if (
+    !latestMember ||
+    latestMember.qrTokenHash !== tokenHash ||
+    !latestMember.qrTokenExpiresAt ||
+    latestMember.qrTokenExpiresAt.getTime() <= Date.now()
+  ) {
+    return fail(
+      'QR code has expired or been refreshed. Please use the latest QR code.',
+      410,
     );
   }
+
+  // Otherwise, the member is under attendance cooldown or lock.
+  const nowTime = Date.now();
+
+  const activeUntil = new Date(
+    Math.max(
+      latestMember.qrAttendanceCooldownUntil?.getTime() ?? 0,
+      latestMember.qrAttendanceLockUntil?.getTime() ?? 0,
+      nowTime + 1000,
+    ),
+  );
+
+  const retryAfterSeconds = Math.max(
+    1,
+    Math.ceil((activeUntil.getTime() - nowTime) / 1000),
+  );
+
+  throw Object.assign(
+    new Error('This member QR code is temporarily blocked.'),
+    {
+      statusCode: 429,
+      data: {
+        member: {
+          memberId: member.memberId,
+          name: `${member.firstName} ${member.lastName}`,
+        },
+        cooldownUntil: activeUntil.toISOString(),
+        retryAfterSeconds,
+      },
+    },
+  );
+}
 
   try {
     // Determine whether the member is checking in or checking out.

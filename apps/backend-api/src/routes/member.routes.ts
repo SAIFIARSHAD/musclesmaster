@@ -7,6 +7,7 @@ import {
   updateMemberTrainerHandler,
   transferMemberBranchHandler,
   getMemberByIdHandler,
+  generateMyMemberQrHandler,
 } from '../controllers/member.controller';
 
 import { authenticate } from '../middlewares/auth.middleware';
@@ -86,6 +87,13 @@ router.patch(
     UserRole.RECEPTION,
   ),
   updateMemberTrainerHandler,
+);
+
+// Generate QR for the currently logged-in member.
+router.post(
+  '/my-qr',
+  allowRoles(UserRole.MEMBER),
+  generateMyMemberQrHandler,
 );
 
 export default router;

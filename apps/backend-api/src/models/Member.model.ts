@@ -42,6 +42,9 @@ export interface IMember extends Document {
   manualAttendanceLockId?: string | null;
   manualAttendanceLockUntil?: Date | null;
 
+// QR token expiry timestamp
+qrTokenExpiresAt?: Date | null;
+
   status: MemberStatus;
 
   createdAt: Date;
@@ -135,6 +138,11 @@ const memberSchema = new Schema<IMember>(
       type: String,
       select: false,
     },
+
+    qrTokenExpiresAt: {
+  type: Date,
+  default: null,
+},
 
     qrAttendanceCooldownUntil: {
       type: Date,

@@ -1,3 +1,4 @@
+
 import 'dart:io';
 
 import 'package:cookie_jar/cookie_jar.dart';
@@ -11,11 +12,13 @@ class ApiClient {
 
   static const String baseUrl =
       //'https://musclesmaster.onrender.com/api/';
-      'http://192.168.0.128:5000/api/';
+      'http://192.168.0.131:5000/api/';
 
   static const String accessTokenKey = 'mm_access_token';
   static const String userNameKey = 'mm_user_name';
   static const String userRoleKey = 'mm_user_role';
+  static const String memberRecordIdKey = 'mm_member_record_id';
+  static const String memberCodeKey = 'mm_member_code';
 
   static const FlutterSecureStorage _storage =
       FlutterSecureStorage();
@@ -24,8 +27,6 @@ class ApiClient {
 
   static final Dio dio = _createDio();
 
-  // Separate client: refresh requests must not trigger
-  // the normal authentication interceptor.
   static final Dio _refreshDio = Dio(
     BaseOptions(
       baseUrl: baseUrl,
@@ -90,7 +91,6 @@ class ApiClient {
 
           handler.next(options);
         },
-
         onError: (error, handler) async {
           final statusCode = error.response?.statusCode;
           final request = error.requestOptions;
@@ -110,7 +110,9 @@ class ApiClient {
               final newToken = await getAccessToken();
 
               if (newToken == null || newToken.isEmpty) {
-                throw Exception('Access token missing after refresh');
+                throw Exception(
+                  'Access token missing after refresh',
+                );
               }
 
               request.headers['Authorization'] =
@@ -182,6 +184,7 @@ class ApiClient {
     await saveAccessToken(token);
   }
 
+  // Access Token
   static Future<void> saveAccessToken(String token) async {
     await _storage.write(
       key: accessTokenKey,
@@ -197,6 +200,7 @@ class ApiClient {
     await _storage.delete(key: accessTokenKey);
   }
 
+  // User Name
   static Future<void> saveUserName(String name) async {
     await _storage.write(key: userNameKey, value: name);
   }
@@ -209,6 +213,7 @@ class ApiClient {
     await _storage.delete(key: userNameKey);
   }
 
+  // User Role
   static Future<void> saveUserRole(String role) async {
     await _storage.write(key: userRoleKey, value: role);
   }
@@ -221,10 +226,45 @@ class ApiClient {
     await _storage.delete(key: userRoleKey);
   }
 
+  // Member MongoDB Record ID
+  static Future<void> saveMemberRecordId(String id) async {
+    await _storage.write(
+      key: memberRecordIdKey,
+      value: id,
+    );
+  }
+
+  static Future<String?> getMemberRecordId() async {
+    return _storage.read(key: memberRecordIdKey);
+  }
+
+  static Future<void> clearMemberRecordId() async {
+    await _storage.delete(key: memberRecordIdKey);
+  }
+
+  // Human-readable Member Code
+  static Future<void> saveMemberCode(String code) async {
+    await _storage.write(
+      key: memberCodeKey,
+      value: code,
+    );
+  }
+
+  static Future<String?> getMemberCode() async {
+    return _storage.read(key: memberCodeKey);
+  }
+
+  static Future<void> clearMemberCode() async {
+    await _storage.delete(key: memberCodeKey);
+  }
+
+  // Clear complete session
   static Future<void> clearSession() async {
     await clearAccessToken();
     await clearUserName();
     await clearUserRole();
+    await clearMemberRecordId();
+    await clearMemberCode();
     await _cookieJar?.deleteAll();
   }
 }
@@ -262,11 +302,13 @@ class ApiException implements Exception {
         case DioExceptionType.connectionTimeout:
         case DioExceptionType.sendTimeout:
         case DioExceptionType.receiveTimeout:
-          message = 'Connection timed out. Please try again.';
+          message =
+              'Connection timed out. Please try again.';
           break;
 
         case DioExceptionType.connectionError:
-          message = 'Unable to connect to server. Check your internet connection.';
+          message =
+              'Unable to connect to server. Check your internet connection.';
           break;
 
         default:

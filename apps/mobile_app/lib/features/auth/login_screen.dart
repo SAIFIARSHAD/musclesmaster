@@ -76,6 +76,25 @@ Future<void> _checkExistingSession() async {
       final savedUserRole = await ApiClient.getUserRole();
       final branchDetails = _extractBranchDetails(response.data);
 
+      // Old Member sessions must have a saved Member Record ID.
+if (savedUserRole?.toUpperCase() == 'MEMBER') {
+  final memberRecordId = await ApiClient.getMemberRecordId();
+
+  if (memberRecordId == null || memberRecordId.isEmpty) {
+    await ApiClient.clearSession();
+
+    if (!mounted) return;
+
+    setState(() {
+      _loggedInUser = null;
+      _loggedInUserRole = null;
+      _isCheckingAuth = false;
+    });
+
+    return;
+  }
+}
+
       if (!mounted) return;
 
       final role = savedUserRole?.toUpperCase();
@@ -280,6 +299,40 @@ if (role == 'MEMBER') {
               userData['userRole']
             )?.toString().toUpperCase()
           : null;
+
+// Save Member identity separately from User identity.
+if (userRole == 'MEMBER') {
+  final memberRecordId =
+      userData is Map
+          ? userData['memberRecordId']?.toString()
+          : null;
+
+  final memberCode =
+      userData is Map
+          ? userData['memberCode']?.toString()
+          : null;
+
+  if (memberRecordId == null ||
+      memberRecordId.isEmpty) {
+    await ApiClient.clearSession();
+
+    throw Exception(
+      'Member ID missing from login response. Please contact your gym administrator.',
+    );
+  }
+
+  await ApiClient.saveMemberRecordId(memberRecordId);
+
+  if (memberCode != null && memberCode.isNotEmpty) {
+    await ApiClient.saveMemberCode(memberCode);
+  } else {
+    await ApiClient.clearMemberCode();
+  }
+} else {
+  // Prevent old Member details from remaining in Trainer session.
+  await ApiClient.clearMemberRecordId();
+  await ApiClient.clearMemberCode();
+}
 
       // Save user's role securely
       if (userRole != null && userRole.isNotEmpty) {
