@@ -127,6 +127,12 @@ export const memberAttendanceHistoryValidator = [
   ...validPagination,
 ];
 
+export const myAttendanceHistoryValidator = [
+  validDateQuery('startDate'),
+  validDateQuery('endDate'),
+  ...validPagination,
+];
+
 // --------------------------------------------------
 // NEW SESSION-BASED ATTENDANCE VALIDATORS
 // --------------------------------------------------

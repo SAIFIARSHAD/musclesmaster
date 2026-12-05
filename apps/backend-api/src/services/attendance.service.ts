@@ -509,6 +509,7 @@ export const checkOutByQr = async (
     ],
     {
       new: true,
+      updatePipeline: true,
     },
   );
 
@@ -2123,3 +2124,33 @@ export const getAttendanceAuditHistory = async (
   };
 };
 
+export const getMyAttendanceHistory = async (
+  actor: AttendanceActor,
+  filters: {
+    startDate?: string;
+    endDate?: string;
+    page?: number;
+    limit?: number;
+  },
+) => {
+  if (!mongoose.isValidObjectId(actor.userId)) {
+    return fail('A valid authenticated user is required.', 401);
+  }
+
+  const member = await Member.findOne({
+    userId: new mongoose.Types.ObjectId(actor.userId),
+  });
+
+  if (!member) {
+    return fail('Member profile not found.', 404);
+  }
+
+  return getMemberAttendanceHistory(
+    String(member._id),
+    {
+      userId: actor.userId,
+      branchId: String(member.branchId),
+    },
+    filters,
+  );
+};

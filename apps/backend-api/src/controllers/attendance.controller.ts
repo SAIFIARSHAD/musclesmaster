@@ -1,4 +1,4 @@
-import { Response } from 'express';
+import { Request, Response, NextFunction } from 'express';
 import { AuthRequest } from '../middlewares/auth.middleware';
 import { UserRole } from '../constants/roles.enum';
 import {
@@ -16,6 +16,7 @@ import {
   getAttendanceAuditHistory,
   getLiveAttendance,
   getDailyAttendance,
+  getMyAttendanceHistory,
   type AttendanceActor,
 } from '../services/attendance.service';
 
@@ -601,6 +602,41 @@ export const memberAttendanceHistoryHandler = async (
         'Unable to fetch member attendance history.',
       ),
     });
+  }
+};
+
+export const myAttendanceHistoryHandler = async (
+  req: AuthRequest,
+  res: Response,
+  next: NextFunction,
+) => {
+  try {
+    const userId = req.user?.userId;
+
+    if (!userId) {
+      return res.status(401).json({
+        success: false,
+        message: 'Authentication required.',
+      });
+    }
+
+    const result = await getMyAttendanceHistory(
+      { userId: String(userId) },
+      {
+        startDate: req.query.startDate as string | undefined,
+        endDate: req.query.endDate as string | undefined,
+        page: Number(req.query.page) || 1,
+        limit: Number(req.query.limit) || 10,
+      },
+    );
+
+    return res.status(200).json({
+      success: true,
+      message: 'My attendance history fetched successfully.',
+      data: result,
+    });
+  } catch (error) {
+    next(error);
   }
 };
 
