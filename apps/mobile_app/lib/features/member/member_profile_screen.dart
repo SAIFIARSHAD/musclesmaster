@@ -1,4 +1,3 @@
-
 import 'package:material_ui/material_ui.dart';
 import 'edit_member_profile_screen.dart';
 

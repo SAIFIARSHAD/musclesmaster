@@ -1,4 +1,3 @@
-
 class MembershipModel {
   final String id;
   final String planName;

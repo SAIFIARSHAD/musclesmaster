@@ -1,4 +1,3 @@
-
 import 'package:material_ui/material_ui.dart';
 
 import 'member_profile_model.dart';

@@ -1,4 +1,3 @@
-
 class MemberProfileModel {
   final String id;
   final String memberCode;

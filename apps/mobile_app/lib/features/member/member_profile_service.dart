@@ -1,4 +1,3 @@
-
 import '../../core/network/api_client.dart';
 import 'member_profile_model.dart';
 
