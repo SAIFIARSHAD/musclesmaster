@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 import 'member_profile_screen.dart';
 import 'membership_details_screen.dart';
+import 'attendance_history_screen.dart';
 
 import 'membership_model.dart';
 import 'membership_service.dart';
@@ -1075,6 +1076,7 @@ class _MemberDashboardState extends State<MemberDashboard> {
   // ---------------------------------------------------------
 
 
+
 Widget _buildBottomNavigation(BuildContext context) {
   final items = [
     (icon: Icons.home_rounded, title: 'Home'),
@@ -1112,14 +1114,24 @@ Widget _buildBottomNavigation(BuildContext context) {
                           Navigator.push(
                             context,
                             MaterialPageRoute(
-                              builder: (_) => const MemberProfileScreen(),
+                              builder: (_) =>
+                                  const MemberProfileScreen(),
                             ),
                           );
                         } else if (item.title == 'Membership') {
                           Navigator.push(
                             context,
                             MaterialPageRoute(
-                              builder: (_) => const MembershipDetailsScreen(),
+                              builder: (_) =>
+                                  const MembershipDetailsScreen(),
+                            ),
+                          );
+                        } else if (item.title == 'Attendance') {
+                          Navigator.push(
+                            context,
+                            MaterialPageRoute(
+                              builder: (_) =>
+                                  const AttendanceHistoryScreen(),
                             ),
                           );
                         } else {
@@ -1170,6 +1182,7 @@ Widget _buildBottomNavigation(BuildContext context) {
     ),
   );
 }
+
 
 
   // ---------------------------------------------------------
