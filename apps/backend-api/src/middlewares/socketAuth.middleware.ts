@@ -4,6 +4,7 @@ import { User } from '../models/User.model';
 import { Branch } from '../models/Branch.model';
 import { UserRole } from '../constants/roles.enum';
 
+
 export interface AuthenticatedSocketData {
   userId: string;
   role: string;

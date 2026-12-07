@@ -257,7 +257,6 @@ export const loginUser = async (
   };
 };
 
-
 export const forgotPassword = async (email: string) => {
   const normalizedEmail = normalizeEmail(email);
   const user = await User.findOne({ email: normalizedEmail });

@@ -74,7 +74,6 @@ export async function updateBranchSettingsHandler(
       message: 'A valid branch ID is required',
     });
   }
-
   try {
     const data = await updateBranchSettings(branchId, req.body);
 

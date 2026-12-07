@@ -11,7 +11,7 @@ export interface IMembership extends Document {
   planId: mongoose.Types.ObjectId;
   branchId: mongoose.Types.ObjectId;
 
-  // Current agreed membership price
+  //  Current agreed membership price
   agreedAmount: number;
 
   startDate: Date;

@@ -10,7 +10,6 @@ import {
 
 import { authenticate } from '../middlewares/auth.middleware';
 import { allowRoles } from '../middlewares/role.middleware';
-
 import {
   validateCreateUser,
   validateUpdateUser,

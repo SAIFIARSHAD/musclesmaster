@@ -46,4 +46,4 @@ const branchSchema = new Schema<IBranch>(
 branchSchema.index({ name: 1 });
 branchSchema.index({ city: 1 });
 
-export const Branch = mongoose.model<IBranch>('Branch', branchSchema);
+ export const Branch = mongoose.model<IBranch>('Branch', branchSchema);

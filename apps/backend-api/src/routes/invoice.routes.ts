@@ -1,5 +1,4 @@
 import { Router } from 'express';
-
 import { downloadInvoicePdfHandler } from '../controllers/invoice.controller';
 import { authenticate } from '../middlewares/auth.middleware';
 import { allowRoles } from '../middlewares/role.middleware';

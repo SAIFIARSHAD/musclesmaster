@@ -8,7 +8,6 @@ export enum RefundStatus {
   PROCESSED = 'PROCESSED',
   FAILED = 'FAILED',
 }
-
 export interface IRefund extends Document {
   refundReference: string;
   idempotencyKey?: string;
@@ -121,7 +120,6 @@ const refundSchema = new Schema<IRefund>(
       ref: 'User',
       default: null,
     },
-
 
     rejectedBy: {
     type: Schema.Types.ObjectId,

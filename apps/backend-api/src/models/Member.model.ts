@@ -186,7 +186,7 @@ manualAttendanceLockUntil: {
   },
 );
 
-// Same mobile number cannot be registered twice within the same branch.
+//  Same mobile number cannot be registered twice within the same branch.
 memberSchema.index(
   { branchId: 1, mobile: 1 },
   { unique: true },

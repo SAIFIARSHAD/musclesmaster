@@ -6,7 +6,6 @@ export enum FreezeRequestStatus {
   REJECTED = 'REJECTED',
   CANCELLED = 'CANCELLED',
 }
-
 export interface IMembershipFreezeRequest extends Document {
   membershipId: mongoose.Types.ObjectId;
   memberId: mongoose.Types.ObjectId;

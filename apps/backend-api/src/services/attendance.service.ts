@@ -60,7 +60,6 @@ const isValidDateKey = (value: string): boolean => {
   );
 };
 
-
 const getIndiaDateKey = (date: Date = new Date()): string => {
   return new Intl.DateTimeFormat('en-CA', {
     timeZone: 'Asia/Kolkata',
@@ -145,7 +144,6 @@ export interface AttendanceActor {
 
 /**
  * QR Check-in
- *
  * Validates:
  * 1. QR token
  * 2. Member status
@@ -281,8 +279,6 @@ const membership = await Membership.findOne({
   }
 };
 
-
-
 /**
  * Reception Manual Check-in
  *
@@ -414,8 +410,6 @@ const membership = await Membership.findOne({
   }
 };
 
-
-
 /**
  * QR Check-out
  *
@@ -427,7 +421,6 @@ const membership = await Membership.findOne({
  * 5. Existing open attendance
  * 6. Duplicate check-out
  */
-
 
 export const checkOutByQr = async (
   qrCode: string,
@@ -724,8 +717,6 @@ if (!lockedMember) {
   }
 };
 
-
-
 export const processManualMemberAttendance = async (
   memberId: string,
   actor: AttendanceActor,
@@ -991,7 +982,6 @@ const membership = await Membership.findOne({
   }
 };
 
-
 /**
  * Reception Manual Check-out
  *
@@ -1002,9 +992,6 @@ const membership = await Membership.findOne({
  * 4. Existing open attendance
  * 5. Duplicate check-out
  */
-
-
-
 
 export const checkOutManually = async (
   memberId: string,
@@ -1098,9 +1085,6 @@ export const checkOutManually = async (
   };
 };
 
-
-
-
 /**
  * Get Branch-wise Attendance List
  *
@@ -1192,8 +1176,6 @@ if (filters.date && !isValidDateKey(filters.date)) {
     },
   };
 };
-
-
 
 export const getDailyAttendance = async (
   actor: AttendanceActor,
@@ -1342,7 +1324,6 @@ export const getDailyAttendance = async (
   };
 };
 
-
 export const getLiveAttendance = async (
   actor: AttendanceActor,
   filters: {
@@ -1420,7 +1401,6 @@ export const getLiveAttendance = async (
     generatedAt: now,
   };
 };
-
 
 export const createManualAttendance = async (
   data: {
@@ -1612,7 +1592,6 @@ export const createManualAttendance = async (
   };
 };
 
-
 export const updateAttendance = async (
   attendanceId: string,
   data: {
@@ -1803,7 +1782,6 @@ export const updateAttendance = async (
     message: 'Attendance updated successfully.',
   };
 };
-
 
 export const voidAttendance = async (
   attendanceId: string,
@@ -2045,8 +2023,6 @@ export const getMemberAttendanceHistory = async (
     },
   };
 };
-
-
 
 /**
  * Get Attendance Audit History

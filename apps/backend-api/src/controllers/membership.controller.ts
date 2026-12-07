@@ -21,7 +21,6 @@ import {
 } from '../services/membershipFreeze.service';
 import { FreezeRequestStatus } from '../models/MembershipFreezeRequest.model';
 
-
 const getErrorStatus = (error: unknown, fallback = 500): number => {
   if (
     typeof error === 'object' &&
@@ -64,6 +63,7 @@ const getActor = (req: AuthRequest): MembershipActor | null => {
     branchId: req.user.branchId,
   };
 };
+
 /**
  * POST /api/memberships
  * Assign a membership to a member.
@@ -108,11 +108,11 @@ export const assignMembershipHandler = async (
     });
   }
 };
+
 /**
  * GET /api/memberships
  * Get memberships with filters and pagination.
  */
-
 export const getMembershipsHandler = async (
   req: AuthRequest,
   res: Response,
@@ -236,7 +236,6 @@ export const getMembershipByIdHandler = async (
     });
   }
 };
-
 
 export const renewMembershipHandler = async (
   req: AuthRequest,

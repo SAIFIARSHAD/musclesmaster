@@ -1,5 +1,4 @@
 import mongoose, { Schema, Document } from 'mongoose';
-
 export interface ISession extends Document {
   userId: mongoose.Types.ObjectId;
   refreshTokenHash: string;

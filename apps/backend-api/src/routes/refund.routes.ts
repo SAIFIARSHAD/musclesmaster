@@ -30,7 +30,7 @@ router.patch(
   reviewRefundRequestHandler,
 );
 
-// Only Super Admin and Branch Admin can process approved refunds.
+// Only Super Admin and Branch  Admin can process approved refunds.
 router.patch(
   '/:refundId/process',
   allowRoles(UserRole.SUPER_ADMIN, UserRole.BRANCH_ADMIN),

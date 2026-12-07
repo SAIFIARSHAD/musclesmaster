@@ -59,7 +59,7 @@ router.put(
   updateMembershipPlanHandler,
 );
 
-// Only Super Admin can deactivate membership plans.
+// Only Super  Admin can deactivate membership plans.
 router.delete(
   '/:id',
   allowRoles(UserRole.SUPER_ADMIN),

@@ -6,6 +6,10 @@ import { Member } from '../models/Member.model';
 import { Branch } from '../models/Branch.model';
 import { UserRole } from '../constants/roles.enum';
 import { generateQrToken } from '../utils/qrGenerator';
+import {
+  Membership,
+  MembershipStatus,
+} from '../models/Membership.model';
 
 export interface MemberQrActor {
   userId: string;
@@ -123,6 +127,35 @@ export const generateMyMemberQr = async (
   if (!branch) {
     return fail('Member branch is not active.', 400);
   }
+
+// Get today's date according to India timezone.
+const indiaDateKey = new Intl.DateTimeFormat('en-CA', {
+  timeZone: 'Asia/Kolkata',
+  year: 'numeric',
+  month: '2-digit',
+  day: '2-digit',
+}).format(new Date());
+
+// Match the date comparison used in attendance service.
+const membershipDate = new Date(
+  `${indiaDateKey}T00:00:00.000Z`,
+);
+
+// Verify that the member has a valid active membership.
+const activeMembership = await Membership.findOne({
+  memberId: member._id,
+  branchId: member.branchId,
+  status: MembershipStatus.ACTIVE,
+  startDate: { $lte: membershipDate },
+  endDate: { $gte: membershipDate },
+});
+
+if (!activeMembership) {
+  return fail(
+    'Your membership is not active or has expired. Please contact reception.',
+    403,
+  );
+}
 
   // Generate a new secure QR token.
   const { token, tokenHash } = generateQrToken();

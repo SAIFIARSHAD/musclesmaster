@@ -5,7 +5,7 @@ export interface IBranchSettings extends Document {
   timezone: string;
   currency: string;
 
-  // Maximum cumulative freeze allowance per membership.
+  // Maximum cumulative freeze  allowance per membership.
   maxFreezeDays: number;
 
   workingHours: {

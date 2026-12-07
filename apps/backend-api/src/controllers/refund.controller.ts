@@ -45,7 +45,6 @@ const getActor = (req: AuthRequest): RefundActor | null => {
 
 /**
  * Create a refund request.
- *
  * POST /api/refunds
  */
 export const createRefundRequestHandler = async (

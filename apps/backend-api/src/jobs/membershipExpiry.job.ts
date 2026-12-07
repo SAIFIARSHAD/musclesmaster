@@ -1,26 +1,20 @@
-
 import cron from 'node-cron';
 import mongoose from 'mongoose';
-
 import {
   Membership,
   MembershipStatus,
 } from '../models/Membership.model';
-
 import {
   MembershipHistory,
   MembershipHistoryAction,
 } from '../models/MembershipHistory.model';
-
 import { BranchSettings } from '../models/BranchSettings.model';
-
 import { autoUnfreezeMembership } from '../services/membershipFreeze.service';
 
 const DEFAULT_TIMEZONE = 'Asia/Kolkata';
 
 // Prevent overlapping cron executions.
 let isJobRunning = false;
-
 let membershipExpiryTask: ReturnType<typeof cron.schedule> | null = null;
 
 /**
@@ -67,7 +61,6 @@ const getDateKey = (date: Date, timeZone: string): string => {
 
 /**
  * Expires one membership safely.
- *
  * The status update and history creation happen in one transaction.
  * If another process has already changed the membership status,
  * this function will not create duplicate expiry history.
@@ -293,7 +286,6 @@ export const runMembershipExpiryCheck = async (): Promise<void> => {
 
 /**
  * Start the scheduled job.
- *
  * Runs every 5 minutes so branches with different timezones
  * are checked shortly after their local midnight.
  */

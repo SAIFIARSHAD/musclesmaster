@@ -62,7 +62,7 @@ router.post(
   assignMembershipHandler,
 );
 
-// Renew membership - staff only.
+// Renew membership -  staff only.
 router.post(
   '/:membershipId/renew',
   allowRoles(

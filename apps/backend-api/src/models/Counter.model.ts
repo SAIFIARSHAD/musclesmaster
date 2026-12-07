@@ -6,7 +6,6 @@ const counterSchema = new Schema(
       type: String,
       required: true,
     },
-
     sequence: {
       type: Number,
       required: true,
@@ -21,5 +20,4 @@ const counterSchema = new Schema(
 );
 
 export type ICounter = InferSchemaType<typeof counterSchema>;
-
 export const Counter = model<ICounter>('Counter', counterSchema);

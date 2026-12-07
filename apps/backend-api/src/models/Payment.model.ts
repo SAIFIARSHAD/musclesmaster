@@ -22,7 +22,6 @@ export enum PaymentStatus {
   PARTIALLY_REFUNDED = 'PARTIALLY_REFUNDED',
   REFUNDED = 'REFUNDED',
 }
-
 export interface IPayment extends Document {
   paymentReference: string;
   idempotencyKey?: string;

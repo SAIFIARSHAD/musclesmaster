@@ -27,9 +27,7 @@ const migrateAttendance = async (): Promise<void> => {
     }
 
     const attendanceCollection = db.collection(COLLECTION_NAME);
-
     console.log('Checking existing attendance indexes...');
-
     const indexes = await attendanceCollection.indexes();
 
     // Check for members who have multiple open attendance sessions.

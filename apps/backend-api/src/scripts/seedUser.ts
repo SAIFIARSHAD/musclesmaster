@@ -3,7 +3,7 @@ import { User } from '../models/User.model';
 import { UserRole } from '../constants/roles.enum';
 import { ENV } from '../config/env';
 
-const seedTestUser = async () => {
+const  seedTestUser = async () => {
   try {
     await mongoose.connect(ENV.MONGODB_URI);
     console.log('Connected to MongoDB for seeding...');

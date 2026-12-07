@@ -13,7 +13,6 @@ export enum AttendanceMethod {
   QR = 'QR',
   MANUAL = 'MANUAL',
 }
-
 export interface IAttendanceLog extends Document {
   attendanceId: string;
 

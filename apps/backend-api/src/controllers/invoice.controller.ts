@@ -24,7 +24,6 @@ const getErrorMessage = (error: unknown): string => {
 
 /**
  * Download invoice PDF.
- *
  * GET /api/invoices/:invoiceId/pdf
  */
 export const downloadInvoicePdfHandler = async (

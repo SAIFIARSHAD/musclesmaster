@@ -13,7 +13,7 @@ const router = Router();
 router.use(authenticate);
 router.use(allowRoles(UserRole.SUPER_ADMIN));
 
-router.get('/:id/settings', getBranchSettingsHandler);
+router.get('/:id/settings',  getBranchSettingsHandler);
 router.put('/:id/settings', validateBranchSettings, updateBranchSettingsHandler);
 
 export default router;

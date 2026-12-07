@@ -2,6 +2,7 @@ import { Response } from 'express';
 import { AuthRequest } from '../middlewares/auth.middleware';
 import { UserRole } from '../constants/roles.enum';
 import { PaymentMethod } from '../models/Payment.model';
+
 import {
   createMembershipPayment,
   getPaymentHistory,
@@ -65,9 +66,7 @@ const getActor = (req: AuthRequest): PaymentActor | null => {
 
 /**
  * POST /api/payments/membership
- *
  * Collect a membership payment.
- *
  * Allowed roles:
  * SUPER_ADMIN, BRANCH_ADMIN, RECEPTION
  */
@@ -247,7 +246,6 @@ export const getPaymentAuditHistoryHandler = async (
   }
 };
 
-
 export const getPaymentDashboardSummaryHandler = async (
   req: AuthRequest,
   res: Response,
@@ -291,9 +289,7 @@ export const getPaymentDashboardSummaryHandler = async (
 
 /**
  * GET /api/payments/outstanding-dues
- *
  * Fetch paginated outstanding membership dues.
- *
  * Allowed roles:
  * SUPER_ADMIN, BRANCH_ADMIN, RECEPTION
  */

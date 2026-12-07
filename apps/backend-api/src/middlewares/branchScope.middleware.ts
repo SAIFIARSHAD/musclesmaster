@@ -86,9 +86,8 @@ function readRequestedBranchId(
 /**
  * Express middleware wrapper.
  * It validates branch scope and stores it on res.locals.
- *
  * Downstream controllers/services can read:
- *   res.locals.branchScope
+ * res.locals.branchScope
  */
 export function branchScope(
   req: AuthRequest,

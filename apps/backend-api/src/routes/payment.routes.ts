@@ -61,7 +61,7 @@ router.get(
   getPaymentAuditHistoryHandler,
 );
 
-// Payment dashboard summary
+// Payment  dashboard summary
 router.get(
   '/dashboard-summary',
   allowRoles(

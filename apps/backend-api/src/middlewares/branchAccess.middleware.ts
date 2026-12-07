@@ -134,6 +134,7 @@ export async function validateBranchManager(
     });
   }
 
+  
   if (manager.role !== UserRole.BRANCH_ADMIN) {
     throw Object.assign(
       new Error('Branch manager must be a Branch Admin'),

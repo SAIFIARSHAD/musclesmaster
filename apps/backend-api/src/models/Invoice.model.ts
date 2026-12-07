@@ -4,13 +4,11 @@ export enum InvoiceStatus {
   GENERATED = 'GENERATED',
   CANCELLED = 'CANCELLED',
 }
-
 export interface IInvoiceTaxInfo {
   taxType: string;
   taxRate: number;
   taxAmount: number;
 }
-
 export interface IInvoice extends Document {
   invoiceNumber: string;
 

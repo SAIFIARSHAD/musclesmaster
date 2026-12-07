@@ -48,7 +48,6 @@ export async function getBranchesHandler(
       statusValue === 'all'
         ? statusValue
         : 'all';
-
     const result = await getBranches({
       page: Number(req.query.page) || 1,
       limit: Number(req.query.limit) || 10,

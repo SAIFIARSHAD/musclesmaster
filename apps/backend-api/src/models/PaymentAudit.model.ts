@@ -7,7 +7,6 @@ export enum PaymentAuditAction {
   REFUND_REJECTED = 'REFUND_REJECTED',
   REFUND_PROCESSED = 'REFUND_PROCESSED',
 }
-
 export interface IPaymentAudit extends Document {
   paymentId: mongoose.Types.ObjectId;
   refundId?: mongoose.Types.ObjectId | null;

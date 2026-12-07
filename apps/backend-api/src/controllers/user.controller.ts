@@ -103,6 +103,7 @@ export const createUserHandler = async (
   req: AuthRequest,
   res: Response,
 ) => {
+  
   try {
     const actor = getActor(req);
 

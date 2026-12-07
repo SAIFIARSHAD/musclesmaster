@@ -79,7 +79,6 @@ const getUserEmail = async (userId: string): Promise<string> => {
   }
 };
 
-
 const addBranchName = async (user: unknown) => {
   if (!user || typeof user !== 'object') {
     return user;
@@ -122,7 +121,6 @@ const addBranchName = async (user: unknown) => {
     branchName: branch?.name ?? 'Branch not assigned',
   };
 };
-
 
 export const login = async (req: Request, res: Response) => {
   try {

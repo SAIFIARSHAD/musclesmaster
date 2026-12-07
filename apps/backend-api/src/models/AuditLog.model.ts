@@ -1,7 +1,6 @@
 import mongoose, { Schema, Document } from 'mongoose';
 
 export type AuditStatus = 'SUCCESS' | 'FAILED';
-
 export interface IAuditLog extends Document {
   userId?: mongoose.Types.ObjectId;
   email: string;

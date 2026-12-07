@@ -4,7 +4,6 @@ type RateLimitEntry = {
   count: number;
   resetAt: number;
 };
-
 type RateLimitOptions = {
   windowMs: number;
   maxRequests: number;

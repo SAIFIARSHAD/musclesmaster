@@ -1,4 +1,5 @@
 import { Router } from 'express';
+
 import {
   createBranchHandler,
   getBranchByIdHandler,
@@ -7,6 +8,7 @@ import {
   updateBranchStatusHandler,
   getAvailableBranchesForManagerHandler,
 } from '../controllers/branch.controller';
+
 import { authenticate } from '../middlewares/auth.middleware';
 import { allowRoles } from '../middlewares/role.middleware';
 import { UserRole } from '../constants/roles.enum';
@@ -15,7 +17,6 @@ import {
   validateUpdateBranch,
   validateBranchStatus,
 } from '../validators/branch.validator';
-
 
 const router = Router();
 

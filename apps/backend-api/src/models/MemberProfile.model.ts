@@ -55,5 +55,5 @@ const memberProfileSchema = new Schema<IMemberProfile>(
 
 export const MemberProfile = mongoose.model<IMemberProfile>(
   'MemberProfile',
-  memberProfileSchema,
+   memberProfileSchema,
 );

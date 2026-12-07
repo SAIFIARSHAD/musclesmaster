@@ -4,7 +4,6 @@ import { User } from '../models/User.model';
 import { Branch } from '../models/Branch.model';
 import { UserRole } from '../constants/roles.enum';
 import { Member, MemberStatus } from '../models/Member.model';
-
 export interface AuthRequest extends Request {
   user?: {
     userId: string;

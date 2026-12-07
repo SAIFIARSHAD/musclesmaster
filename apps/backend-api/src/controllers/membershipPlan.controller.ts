@@ -1,5 +1,6 @@
 import { Request, Response } from 'express';
 import { AuthRequest } from '../middlewares/auth.middleware';
+
 import {
   createMembershipPlan,
   getMembershipPlans,

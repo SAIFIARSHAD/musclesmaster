@@ -15,7 +15,8 @@ import {
   voidAttendanceHandler,
   attendanceAuditHistoryHandler,
   liveAttendanceHandler,
-  dailyAttendanceHandler
+  dailyAttendanceHandler,
+  myAttendanceHistoryHandler,
 } from '../controllers/attendance.controller';
 
 import { authenticate } from '../middlewares/auth.middleware';
@@ -33,6 +34,7 @@ import {
   manualAttendanceValidator,
   updateAttendanceValidator,
   voidAttendanceValidator,
+  myAttendanceHistoryValidator,
 } from '../validators/attendance.validator';
 
 const router = Router();
@@ -121,7 +123,7 @@ router.post(
   manualMemberAttendanceHandler,
 );
 
-// Branch Admin: Create historical manual attendance.
+// Branch Admin: Create  historical manual attendance.
 router.post(
   '/manual',
   allowRoles(UserRole.BRANCH_ADMIN),
@@ -129,7 +131,6 @@ router.post(
   validateRequest,
   createManualAttendanceHandler,
 );
-
 
 // Branch Admin: Correct an existing attendance session.
 router.put(
@@ -140,7 +141,6 @@ router.put(
   updateAttendanceHandler,
 );
 
-
 // Branch Admin: Void an incorrect attendance session.
 router.patch(
   '/:attendanceId/void',
@@ -149,6 +149,7 @@ router.patch(
   validateRequest,
   voidAttendanceHandler,
 );
+
 // Branch Admin: View attendance audit history.
 router.get(
   '/:attendanceId/audit',
@@ -166,6 +167,14 @@ router.get(
   '/daily',
   allowRoles(UserRole.BRANCH_ADMIN, UserRole.RECEPTION),
   dailyAttendanceHandler,
+);
+
+router.get(
+  '/my-history',
+  allowRoles(UserRole.MEMBER),
+  myAttendanceHistoryValidator,
+  validateRequest,
+  myAttendanceHistoryHandler,
 );
 
 export default router;

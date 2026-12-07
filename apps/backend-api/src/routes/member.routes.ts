@@ -33,7 +33,6 @@ router.get(
   getMembersHandler,
 );
 
-
 // Get one member's complete profile.
 router.get(
   '/:memberId',
@@ -45,7 +44,6 @@ router.get(
   ),
   getMemberByIdHandler,
 );
-
 
 // Member registration: Super Admin, Branch Admin and Reception
 router.post(

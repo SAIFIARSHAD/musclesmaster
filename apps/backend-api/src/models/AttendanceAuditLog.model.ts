@@ -20,7 +20,7 @@ export interface IAttendanceSnapshot {
   isManual: boolean;
 }
 
-// Audit history document.
+// Audit history document .
 export interface IAttendanceAuditLog extends Document {
   attendanceId: mongoose.Types.ObjectId;
   memberId: mongoose.Types.ObjectId;

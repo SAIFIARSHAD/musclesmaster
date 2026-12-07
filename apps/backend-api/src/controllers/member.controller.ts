@@ -64,6 +64,7 @@ const getActor = (req: AuthRequest): MemberActor | null => {
     branchId: req.user.branchId,
   };
 };
+
 /**
  * POST /api/members
  * Register a new gym member.
@@ -118,6 +119,7 @@ export const createMemberHandler = async (
     });
   }
 };
+
 /**
  * GET /api/members
  * Get members with search, filters and pagination.
@@ -177,6 +179,7 @@ export const getMembersHandler = async (
     });
   }
 };
+
 /**
  * GET /api/members/:memberId
  * Get complete details of one gym member.
@@ -410,6 +413,7 @@ export const transferMemberBranchHandler = async (
     });
   }
 };
+
 /**
  * POST /api/members/my-qr
  * Generate QR for the currently logged-in member.

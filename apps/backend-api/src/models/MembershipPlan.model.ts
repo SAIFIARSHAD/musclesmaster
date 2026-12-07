@@ -14,7 +14,6 @@ export enum MembershipPlanType {
   PREMIUM = 'PREMIUM',
   CORPORATE = 'CORPORATE',
 }
-
 export interface IMembershipPlan extends Document {
   planName: string;
   planType: MembershipPlanType;

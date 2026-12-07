@@ -15,6 +15,6 @@ router.use(authenticate);
 router.use(allowRoles(UserRole.RECEPTION));
 
 router.get('/branch', getReceptionBranchHandler);
-router.get('/trainers', getReceptionTrainersHandler);
+router.get('/trainers',  getReceptionTrainersHandler);
 
 export default router;

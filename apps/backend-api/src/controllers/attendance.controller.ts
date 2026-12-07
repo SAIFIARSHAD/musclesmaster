@@ -1,4 +1,4 @@
-import { Request, Response, NextFunction } from 'express';
+import { Response, NextFunction } from 'express';
 import { AuthRequest } from '../middlewares/auth.middleware';
 import { UserRole } from '../constants/roles.enum';
 import {
@@ -78,9 +78,8 @@ const getActor = (
   };
 };
 
-/**
+/*
  * POST /api/attendance/qr-check-in
- *
  * Scan member QR and mark attendance.
  */
 export const qrCheckInHandler = async (
@@ -186,9 +185,8 @@ export const manualCheckInHandler = async (
     });
   }
 };
-/**
+/*
  * POST /api/attendance/members/:memberId/qr
- *
  * Generate or regenerate a member QR token.
  */
 export const generateMemberQrHandler = async (
@@ -238,7 +236,7 @@ export const generateMemberQrHandler = async (
   }
 };
 
-/**
+/*
  * POST /api/attendance/qr-check-out
  * QR-based member check-out
  */
@@ -367,7 +365,6 @@ export const qrScanAttendanceHandler = async (
   }
 };
 
-
 export const manualMemberAttendanceHandler = async (
   req: AuthRequest,
   res: Response,
@@ -437,8 +434,6 @@ export const manualMemberAttendanceHandler = async (
     });
   }
 };
-
-
 /**
  * POST /api/attendance/manual-check-out
  * Reception manual check-out
@@ -704,7 +699,6 @@ export const createManualAttendanceHandler = async (
   }
 };
 
-
 /**
  * PUT /api/attendance/:attendanceId
  * Correct an existing attendance session.
@@ -774,8 +768,6 @@ export const updateAttendanceHandler = async (
     });
   }
 };
-
-
 /**
  * PATCH /api/attendance/:attendanceId/void
  * Void an incorrect attendance session.
@@ -837,7 +829,6 @@ export const voidAttendanceHandler = async (
     });
   }
 };
-
 /**
  * GET /api/attendance/:attendanceId/audit
  * Get complete audit history of an attendance session.
@@ -891,8 +882,6 @@ export const attendanceAuditHistoryHandler = async (
     });
   }
 };
-
-
 /**
  * GET /api/attendance/live
  * Get members currently inside the gym.

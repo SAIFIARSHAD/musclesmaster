@@ -17,9 +17,7 @@ export interface IMembershipHistory extends Document {
   membershipId: mongoose.Types.ObjectId;
   memberId: mongoose.Types.ObjectId;
   branchId: mongoose.Types.ObjectId;
-
   action: MembershipHistoryAction;
-
   previousStatus?: string;
   newStatus?: string;
 
