@@ -1,6 +1,10 @@
 
 import 'package:material_ui/material_ui.dart';
 
+import '../../core/network/api_client.dart';
+import 'attendance_model.dart';
+import 'attendance_service.dart';
+
 class AttendanceHistoryScreen extends StatefulWidget {
   const AttendanceHistoryScreen({super.key});
 
@@ -23,56 +27,128 @@ class _AttendanceHistoryScreenState
 
   String selectedFilter = 'All';
 
-  // Temporary UI data.
-  // Actual attendance API will be connected on Day 4.
-  final List<Map<String, dynamic>> demoAttendance = [
-    {
-      'date': '05 Dec 2026',
-      'day': 'Saturday',
-      'checkIn': '07:15 AM',
-      'checkOut': '08:45 AM',
-      'duration': '1h 30m',
-      'status': 'Completed',
-    },
-    {
-      'date': '04 Dec 2026',
-      'day': 'Friday',
-      'checkIn': '06:50 AM',
-      'checkOut': '08:30 AM',
-      'duration': '1h 40m',
-      'status': 'Completed',
-    },
-    {
-      'date': '03 Dec 2026',
-      'day': 'Thursday',
-      'checkIn': '07:05 AM',
-      'checkOut': '09:00 AM',
-      'duration': '1h 55m',
-      'status': 'Completed',
-    },
-    {
-      'date': '02 Dec 2026',
-      'day': 'Wednesday',
-      'checkIn': '06:45 AM',
-      'checkOut': '--',
-      'duration': 'In progress',
-      'status': 'Checked In',
-    },
-    {
-      'date': '01 Dec 2026',
-      'day': 'Tuesday',
-      'checkIn': '07:20 AM',
-      'checkOut': '08:50 AM',
-      'duration': '1h 30m',
-      'status': 'Completed',
-    },
-  ];
+  List<AttendanceModel> attendanceRecords = [];
 
-  List<Map<String, dynamic>> get filteredAttendance {
-    return demoAttendance.where((item) {
+  bool isLoading = true;
+  String? errorMessage;
+
+  int totalRecords = 0;
+  int currentPage = 1;
+  int totalPages = 1;
+  bool hasNextPage = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _loadAttendance();
+  }
+
+  // Convert API/network errors into user-friendly messages.
+  String _getFriendlyErrorMessage(Object error) {
+    if (error is ApiException) {
+      switch (error.statusCode) {
+        case 401:
+          return 'Your session has expired. Please login again.';
+
+        case 403:
+          return 'You are not authorized to view attendance history.';
+
+        case 404:
+          return 'Attendance history is currently unavailable.';
+
+        case 500:
+        case 502:
+        case 503:
+          return 'Server is temporarily unavailable. Please try again later.';
+
+        default:
+          return error.message;
+      }
+    }
+
+    return 'Unable to load attendance history. Please check your connection and try again.';
+  }
+
+  Future<void> _loadAttendance({int page = 1}) async {
+    if (!mounted) return;
+
+    setState(() {
+      isLoading = true;
+      errorMessage = null;
+    });
+
+    try {
+      final result =
+          await AttendanceService.getMyAttendanceHistory(
+        page: page,
+        limit: 100,
+      );
+
+      if (!mounted) return;
+
+      setState(() {
+        // Page 1 refreshes the list.
+        // Subsequent pages append new records.
+        if (page == 1) {
+          attendanceRecords = result.attendance;
+        } else {
+          attendanceRecords = [
+            ...attendanceRecords,
+            ...result.attendance,
+          ];
+        }
+
+        totalRecords = result.totalRecords;
+        currentPage = result.currentPage;
+        totalPages = result.totalPages;
+        hasNextPage = result.hasNextPage;
+        isLoading = false;
+      });
+    } catch (error) {
+      if (!mounted) return;
+
+      setState(() {
+        errorMessage = _getFriendlyErrorMessage(error);
+        isLoading = false;
+      });
+    }
+  }
+
+  List<AttendanceModel> get filteredAttendance {
+    return attendanceRecords.where((item) {
+      final date = DateTime.parse(item.attendanceDateKey);
+
+      final matchesMonth =
+          date.year == selectedMonth.year &&
+          date.month == selectedMonth.month;
+
+      if (!matchesMonth) return false;
+
       if (selectedFilter == 'All') return true;
-      return item['status'] == selectedFilter;
+
+      if (selectedFilter == 'Completed') {
+        return item.isCompleted;
+      }
+
+      if (selectedFilter == 'Checked In') {
+        return item.isCheckedIn;
+      }
+
+      return true;
     }).toList();
+  }
+
+  int get totalMinutes {
+    return attendanceRecords.fold(
+      0,
+      (total, item) => total + item.durationMinutes,
+    );
+  }
+
+  String get totalHours {
+    final hours = totalMinutes ~/ 60;
+    final minutes = totalMinutes % 60;
+    return '${hours}h ${minutes}m';
   }
 
   String get monthLabel {
@@ -108,6 +184,16 @@ class _AttendanceHistoryScreenState
           ),
         ),
         centerTitle: false,
+        actions: [
+          IconButton(
+            onPressed: isLoading ? null : () => _loadAttendance(),
+            icon: const Icon(
+              Icons.refresh_rounded,
+              color: Colors.white,
+            ),
+            tooltip: 'Refresh attendance',
+          ),
+        ],
       ),
       body: SafeArea(
         child: SingleChildScrollView(
@@ -202,13 +288,20 @@ class _AttendanceHistoryScreenState
   }
 
   Widget _buildSummary() {
+    final monthlyVisits = attendanceRecords.where((item) {
+      final date = DateTime.parse(item.attendanceDateKey);
+
+      return date.year == selectedMonth.year &&
+          date.month == selectedMonth.month;
+    }).length;
+
     return Row(
       children: [
         Expanded(
           child: _summaryCard(
             icon: Icons.event_available_rounded,
             label: 'Total Visits',
-            value: '18',
+            value: isLoading ? '--' : '$totalRecords',
             color: orangeLight,
           ),
         ),
@@ -217,16 +310,16 @@ class _AttendanceHistoryScreenState
           child: _summaryCard(
             icon: Icons.schedule_rounded,
             label: 'Total Hours',
-            value: '27h',
+            value: isLoading ? '--' : totalHours,
             color: Colors.lightBlueAccent,
           ),
         ),
         const SizedBox(width: 10),
         Expanded(
           child: _summaryCard(
-            icon: Icons.local_fire_department_rounded,
-            label: 'Streak',
-            value: '5 Days',
+            icon: Icons.calendar_month_rounded,
+            label: 'This Month',
+            value: isLoading ? '--' : '$monthlyVisits',
             color: green,
           ),
         ),
@@ -417,56 +510,126 @@ class _AttendanceHistoryScreenState
   }
 
   Widget _buildAttendanceList() {
-    final records = filteredAttendance;
-
-    if (records.isEmpty) {
+    if (isLoading) {
       return Container(
         width: double.infinity,
-        padding: const EdgeInsets.all(30),
+        padding: const EdgeInsets.all(35),
         decoration: BoxDecoration(
           color: navyLight,
           borderRadius: BorderRadius.circular(18),
           border: Border.all(color: cardBorder),
         ),
-        child: const Column(
-          children: [
-            Icon(
-              Icons.event_busy_rounded,
-              color: textMuted,
-              size: 42,
-            ),
-            SizedBox(height: 12),
-            Text(
-              'No Attendance Records',
-              style: TextStyle(
-                color: Colors.white,
-                fontSize: 15,
-                fontWeight: FontWeight.w800,
-              ),
-            ),
-            SizedBox(height: 6),
-            Text(
-              'No records found for this filter.',
-              textAlign: TextAlign.center,
-              style: TextStyle(
-                color: textMuted,
-                fontSize: 11,
-              ),
-            ),
-          ],
+        child: const Center(
+          child: CircularProgressIndicator(
+            color: orangeLight,
+          ),
         ),
       );
     }
 
+    if (errorMessage != null) {
+      return _buildMessageCard(
+        icon: Icons.cloud_off_rounded,
+        title: 'Unable to Load Attendance',
+        message: errorMessage!,
+        actionLabel: 'Try Again',
+        onPressed: () => _loadAttendance(),
+      );
+    }
+
+    final records = filteredAttendance;
+
+    if (records.isEmpty) {
+      return _buildMessageCard(
+        icon: Icons.event_busy_rounded,
+        title: 'No Attendance Records',
+        message: 'No records found for this month or filter.',
+      );
+    }
+
     return Column(
-      children: records.map((record) {
-        return _attendanceItem(record);
-      }).toList(),
+      children: [
+        ...records.map(_attendanceItem),
+        if (hasNextPage)
+          Padding(
+            padding: const EdgeInsets.only(top: 10),
+            child: TextButton(
+              onPressed: isLoading
+                  ? null
+                  : () => _loadAttendance(page: currentPage + 1),
+              child: const Text(
+                'Load More',
+                style: TextStyle(
+                  color: orangeLight,
+                  fontWeight: FontWeight.w700,
+                ),
+              ),
+            ),
+          ),
+      ],
     );
   }
 
-  Widget _attendanceItem(Map<String, dynamic> record) {
-    final isCheckedIn = record['status'] == 'Checked In';
+  Widget _buildMessageCard({
+    required IconData icon,
+    required String title,
+    required String message,
+    String? actionLabel,
+    VoidCallback? onPressed,
+  }) {
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.all(30),
+      decoration: BoxDecoration(
+        color: navyLight,
+        borderRadius: BorderRadius.circular(18),
+        border: Border.all(color: cardBorder),
+      ),
+      child: Column(
+        children: [
+          Icon(
+            icon,
+            color: textMuted,
+            size: 42,
+          ),
+          const SizedBox(height: 12),
+          Text(
+            title,
+            style: const TextStyle(
+              color: Colors.white,
+              fontSize: 15,
+              fontWeight: FontWeight.w800,
+            ),
+          ),
+          const SizedBox(height: 6),
+          Text(
+            message,
+            textAlign: TextAlign.center,
+            style: const TextStyle(
+              color: textMuted,
+              fontSize: 11,
+            ),
+          ),
+          if (actionLabel != null && onPressed != null) ...[
+            const SizedBox(height: 15),
+            TextButton(
+              onPressed: onPressed,
+              child: Text(
+                actionLabel,
+                style: const TextStyle(
+                  color: orangeLight,
+                  fontWeight: FontWeight.w800,
+                ),
+              ),
+            ),
+          ],
+        ],
+      ),
+    );
+  }
+
+  Widget _attendanceItem(AttendanceModel record) {
+    final isCheckedIn = record.isCheckedIn;
     final statusColor = isCheckedIn ? orangeLight : green;
 
     return Container(
@@ -500,7 +663,7 @@ class _AttendanceHistoryScreenState
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
-                      record['date'],
+                      record.formattedDate,
                       style: const TextStyle(
                         color: Colors.white,
                         fontSize: 13,
@@ -509,7 +672,7 @@ class _AttendanceHistoryScreenState
                     ),
                     const SizedBox(height: 4),
                     Text(
-                      record['day'],
+                      record.dayName,
                       style: const TextStyle(
                         color: textMuted,
                         fontSize: 10,
@@ -528,7 +691,7 @@ class _AttendanceHistoryScreenState
                   borderRadius: BorderRadius.circular(20),
                 ),
                 child: Text(
-                  record['status'],
+                  record.statusLabel,
                   style: TextStyle(
                     color: statusColor,
                     fontSize: 9,
@@ -547,7 +710,7 @@ class _AttendanceHistoryScreenState
                 child: _timeInfo(
                   icon: Icons.login_rounded,
                   label: 'CHECK-IN',
-                  value: record['checkIn'],
+                  value: record.formattedCheckIn,
                   color: green,
                 ),
               ),
@@ -555,7 +718,7 @@ class _AttendanceHistoryScreenState
                 child: _timeInfo(
                   icon: Icons.logout_rounded,
                   label: 'CHECK-OUT',
-                  value: record['checkOut'],
+                  value: record.formattedCheckOut,
                   color: orangeLight,
                 ),
               ),
@@ -563,13 +726,51 @@ class _AttendanceHistoryScreenState
                 child: _timeInfo(
                   icon: Icons.timer_outlined,
                   label: 'DURATION',
-                  value: record['duration'],
+                  value: record.formattedDuration,
                   color: Colors.lightBlueAccent,
                 ),
               ),
             ],
           ),
+          const SizedBox(height: 12),
+          Row(
+            children: [
+              _methodChip(
+                'IN: ${record.checkInMethod}',
+              ),
+              const SizedBox(width: 8),
+              if (record.checkOutMethod != null)
+                _methodChip(
+                  'OUT: ${record.checkOutMethod}',
+                ),
+              if (record.isManual) ...[
+                const SizedBox(width: 8),
+                _methodChip('MANUAL ENTRY'),
+              ],
+            ],
+          ),
         ],
+      ),
+    );
+  }
+
+  Widget _methodChip(String label) {
+    return Container(
+      padding: const EdgeInsets.symmetric(
+        horizontal: 8,
+        vertical: 5,
+      ),
+      decoration: BoxDecoration(
+        color: Colors.white.withValues(alpha: 0.05),
+        borderRadius: BorderRadius.circular(8),
+      ),
+      child: Text(
+        label,
+        style: const TextStyle(
+          color: textMuted,
+          fontSize: 8,
+          fontWeight: FontWeight.w700,
+        ),
       ),
     );
   }

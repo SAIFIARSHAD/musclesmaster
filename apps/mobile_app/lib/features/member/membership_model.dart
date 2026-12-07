@@ -87,4 +87,28 @@ class MembershipModel {
   bool get isPending => status == 'PENDING';
   bool get isExpired => status == 'EXPIRED';
   bool get isFrozen => status == 'FROZEN';
+// Check expiry based on membership end date
+bool get isDateExpired {
+  if (endDate == null) return false;
+
+  final today = DateTime.now();
+  final todayDate = DateTime(today.year, today.month, today.day);
+
+  final expiryDate = DateTime(
+    endDate!.year,
+    endDate!.month,
+    endDate!.day,
+  );
+
+  return expiryDate.isBefore(todayDate);
 }
+
+// Final expired status
+bool get hasExpired => isExpired || isDateExpired;
+
+// Attendance eligibility
+bool get canAccessAttendance =>
+    isActive && !hasExpired && !isFrozen;
+
+}
+

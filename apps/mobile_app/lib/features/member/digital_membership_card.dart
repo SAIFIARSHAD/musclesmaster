@@ -1,3 +1,4 @@
+
 import 'dart:async';
 import 'dart:convert';
 
@@ -34,6 +35,64 @@ class _DigitalMembershipCardState
   bool _isLoading = false;
   String? _error;
 
+  bool get _profileIsActive =>
+      widget.profile.status.trim().toUpperCase() == 'ACTIVE';
+
+  bool get _canGenerateQr =>
+      widget.membership.canAccessAttendance && _profileIsActive;
+
+  String get _membershipMessage {
+    if (widget.membership.hasExpired) {
+      return 'Your membership has expired. Please renew your membership to access attendance.';
+    }
+
+    if (widget.membership.isFrozen) {
+      return 'Your membership is currently frozen. QR attendance is unavailable.';
+    }
+
+    if (widget.membership.isPending) {
+      return 'Your membership is pending activation. Please contact reception.';
+    }
+
+    if (!_profileIsActive) {
+      return 'Your member account is inactive. Please contact gym reception.';
+    }
+
+    if (!widget.membership.isActive) {
+      return 'An active membership is required to access attendance.';
+    }
+
+    return 'Generate your QR to mark gym attendance.';
+  }
+
+  String get _membershipStatusLabel {
+    if (widget.membership.hasExpired) return 'EXPIRED';
+    if (widget.membership.isFrozen) return 'FROZEN';
+    if (widget.membership.isPending) return 'PENDING';
+    if (!_profileIsActive) return 'INACTIVE';
+    if (widget.membership.isActive) return 'ACTIVE';
+
+    return widget.membership.status.toUpperCase();
+  }
+
+  Color get _membershipStatusColor {
+    if (widget.membership.hasExpired ||
+        widget.membership.isFrozen ||
+        !_profileIsActive) {
+      return Colors.redAccent;
+    }
+
+    if (widget.membership.isPending) {
+      return Colors.orangeAccent;
+    }
+
+    if (widget.membership.isActive) {
+      return Colors.greenAccent;
+    }
+
+    return _muted;
+  }
+
   @override
   void initState() {
     super.initState();
@@ -47,13 +106,15 @@ class _DigitalMembershipCardState
   }
 
   Future<void> _generateQr() async {
-    if (_isLoading) return;
+    if (_isLoading || !mounted) return;
 
-    if (!widget.membership.isActive ||
-        widget.profile.status.toUpperCase() != 'ACTIVE') {
+    if (!_canGenerateQr) {
+      _timer?.cancel();
+
       setState(() {
-        _error = 'An active membership is required to generate QR.';
         _qr = null;
+        _remainingSeconds = 0;
+        _error = null;
       });
       return;
     }
@@ -95,10 +156,44 @@ class _DigitalMembershipCardState
       if (!mounted) return;
 
       setState(() {
-        _error = error.toString();
+        _qr = null;
+        _remainingSeconds = 0;
+        _error = _getFriendlyError(error);
         _isLoading = false;
       });
     }
+  }
+
+  String _getFriendlyError(Object error) {
+    final message = error.toString().toLowerCase();
+
+    if (message.contains('socketexception') ||
+        message.contains('connection refused') ||
+        message.contains('network is unreachable') ||
+        message.contains('failed host lookup')) {
+      return 'Unable to connect to the server. Please check your internet connection.';
+    }
+
+    if (message.contains('timeout') ||
+        message.contains('timed out')) {
+      return 'Request timed out. Please try again.';
+    }
+
+    if (message.contains('401') ||
+        message.contains('unauthorized')) {
+      return 'Your session has expired. Please log in again.';
+    }
+
+    if (message.contains('403') ||
+        message.contains('forbidden')) {
+      return 'You are not allowed to generate this QR code.';
+    }
+
+    if (message.contains('404')) {
+      return 'Membership information could not be found.';
+    }
+
+    return 'Unable to generate QR code right now. Please try again.';
   }
 
   void _startCountdown() {
@@ -118,6 +213,7 @@ class _DigitalMembershipCardState
           setState(() {
             _remainingSeconds = 0;
             _qr = null;
+            _error = 'QR expired. Please generate a new one.';
           });
         } else {
           setState(() {
@@ -163,10 +259,95 @@ class _DigitalMembershipCardState
     }
   }
 
+  Widget _buildStatusBadge() {
+    return Container(
+      padding: const EdgeInsets.symmetric(
+        horizontal: 12,
+        vertical: 7,
+      ),
+      decoration: BoxDecoration(
+        color: _membershipStatusColor.withValues(alpha: 0.12),
+        borderRadius: BorderRadius.circular(20),
+        border: Border.all(
+          color: _membershipStatusColor.withValues(alpha: 0.5),
+        ),
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Icon(
+            _canGenerateQr
+                ? Icons.verified_rounded
+                : Icons.info_outline_rounded,
+            size: 15,
+            color: _membershipStatusColor,
+          ),
+          const SizedBox(width: 6),
+          Text(
+            _membershipStatusLabel,
+            style: TextStyle(
+              color: _membershipStatusColor,
+              fontSize: 10,
+              fontWeight: FontWeight.w900,
+              letterSpacing: 1,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildMessage() {
+    final message = _canGenerateQr
+        ? (_error ?? _membershipMessage)
+        : _membershipMessage;
+
+    final hasError = _error != null && _canGenerateQr;
+
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.all(12),
+      decoration: BoxDecoration(
+        color: hasError
+            ? Colors.redAccent.withValues(alpha: 0.10)
+            : Colors.white.withValues(alpha: 0.06),
+        borderRadius: BorderRadius.circular(12),
+        border: Border.all(
+          color: hasError
+              ? Colors.redAccent.withValues(alpha: 0.3)
+              : Colors.white.withValues(alpha: 0.08),
+        ),
+      ),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Icon(
+            hasError
+                ? Icons.error_outline_rounded
+                : Icons.info_outline_rounded,
+            color: hasError ? Colors.redAccent : _muted,
+            size: 19,
+          ),
+          const SizedBox(width: 9),
+          Expanded(
+            child: Text(
+              message,
+              textAlign: TextAlign.left,
+              style: TextStyle(
+                color: hasError ? Colors.redAccent : _muted,
+                fontSize: 12,
+                height: 1.5,
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
-    final canGenerate = widget.membership.isActive &&
-        widget.profile.status.toUpperCase() == 'ACTIVE';
+    final canGenerate = _canGenerateQr;
 
     return Container(
       width: double.infinity,
@@ -180,15 +361,15 @@ class _DigitalMembershipCardState
       ),
       child: Column(
         children: [
-          const Row(
+          Row(
             children: [
-              Icon(
+              const Icon(
                 Icons.qr_code_2_rounded,
                 color: Color(0xFFFF762D),
                 size: 25,
               ),
-              SizedBox(width: 10),
-              Expanded(
+              const SizedBox(width: 10),
+              const Expanded(
                 child: Text(
                   'DIGITAL MEMBERSHIP CARD',
                   style: TextStyle(
@@ -200,8 +381,12 @@ class _DigitalMembershipCardState
                 ),
               ),
               Icon(
-                Icons.verified_rounded,
-                color: Colors.greenAccent,
+                canGenerate
+                    ? Icons.verified_rounded
+                    : Icons.info_outline_rounded,
+                color: canGenerate
+                    ? Colors.greenAccent
+                    : Colors.orangeAccent,
               ),
             ],
           ),
@@ -231,6 +416,10 @@ class _DigitalMembershipCardState
             ),
           ),
 
+          const SizedBox(height: 12),
+
+          _buildStatusBadge(),
+
           const SizedBox(height: 18),
 
           Container(
@@ -250,14 +439,16 @@ class _DigitalMembershipCardState
                         ),
                       ),
                     )
-                  : _qr != null
+                  : _qr != null && canGenerate
                       ? _buildQrImage()
                       : SizedBox(
                           height: 210,
                           child: Center(
                             child: Icon(
-                              Icons.qr_code_2_rounded,
-                              size: 100,
+                              canGenerate
+                                  ? Icons.qr_code_2_rounded
+                                  : Icons.lock_outline_rounded,
+                              size: 75,
                               color: Colors.grey.shade400,
                             ),
                           ),
@@ -267,7 +458,7 @@ class _DigitalMembershipCardState
 
           const SizedBox(height: 16),
 
-          if (_qr != null) ...[
+          if (_qr != null && canGenerate) ...[
             const Text(
               'QR CODE EXPIRES IN',
               style: TextStyle(
@@ -287,18 +478,8 @@ class _DigitalMembershipCardState
                 fontFeatures: [FontFeature.tabularFigures()],
               ),
             ),
-          ] else if (!_isLoading) ...[
-            Text(
-              _error ??
-                  (canGenerate
-                      ? 'Generate your QR to mark gym attendance.'
-                      : 'Active membership required.'),
-              textAlign: TextAlign.center,
-              style: const TextStyle(
-                color: _muted,
-                fontSize: 12,
-              ),
-            ),
+          ] else ...[
+            _buildMessage(),
           ],
 
           const SizedBox(height: 16),
@@ -310,9 +491,11 @@ class _DigitalMembershipCardState
                   ? null
                   : _generateQr,
               icon: Icon(
-                _qr == null
-                    ? Icons.qr_code_rounded
-                    : Icons.refresh_rounded,
+                _isLoading
+                    ? Icons.hourglass_top_rounded
+                    : _qr == null
+                        ? Icons.qr_code_rounded
+                        : Icons.refresh_rounded,
               ),
               label: Text(
                 _isLoading
