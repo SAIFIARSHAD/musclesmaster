@@ -18,7 +18,6 @@ export interface RenewMembershipInput {
   planId: string;
   notes?: string;
 }
-
 export interface RenewalActor {
   userId: string;
   role: UserRole;
@@ -49,6 +48,7 @@ const populateMembership = (query: any) =>
  * Existing membership remains unchanged until payment is confirmed.
  * Payment integration and activation will be handled in Week 7.
  */
+
 export const renewMembership = async (
   input: RenewMembershipInput,
   actor: RenewalActor,
@@ -208,7 +208,6 @@ const [newMembership] = await Membership.create(
   ],
   { session },
 );
-
 
       // Record renewal against the previous membership.
       await MembershipHistory.create(

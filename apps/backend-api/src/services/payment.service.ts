@@ -13,8 +13,6 @@ import {
   PaymentAuditAction,
 } from '../models/PaymentAudit.model';
 
-
-
 import { Invoice, InvoiceStatus } from '../models/Invoice.model';
 import { Refund, RefundStatus } from '../models/Refund.model';
 import { Membership, MembershipStatus } from '../models/Membership.model';
@@ -174,7 +172,6 @@ export const createMembershipPayment = async (
 
   const transactionId = input.transactionId?.trim() || undefined;
   const notes = input.notes?.trim() || undefined;
-
 
   // Return an earlier result if this request was already processed.
   if (idempotencyKey) {

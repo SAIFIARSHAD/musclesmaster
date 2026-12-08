@@ -102,7 +102,6 @@ export const getSessionOwnerByRefreshToken = async (
   };
 };
 
-
 export const rotateRefreshToken = async (
   refreshToken: string,
   meta: SessionMeta = {}
@@ -217,7 +216,6 @@ export const rotateRefreshToken = async (
   };
 };
 
-
 export const revokeSessionByRefreshToken = async (
   refreshToken: string
 ) => {
@@ -233,7 +231,6 @@ export const revokeSessionByRefreshToken = async (
     }
   );
 };
-
 
 export const revokeAllUserSessions = async (
   userId: string,

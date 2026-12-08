@@ -129,6 +129,7 @@ export async function getMembershipPlans(
     MembershipPlan.countDocuments(filter),
   ]);
 
+  
   return {
     data,
     pagination: {

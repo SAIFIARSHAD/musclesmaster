@@ -340,7 +340,6 @@ await PaymentAudit.create(
   { session },
 );
 
-
       return {
         refundId: refund._id,
         remainingRefundable: fromMinorUnits(
@@ -382,9 +381,7 @@ await PaymentAudit.create(
   }
 };
 
-
 export type RefundReviewDecision = 'APPROVE' | 'REJECT';
-
 export interface ReviewRefundRequestInput {
   refundId: string;
   decision: RefundReviewDecision;
