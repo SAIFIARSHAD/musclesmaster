@@ -15,6 +15,7 @@ import paymentRoutes from './routes/payment.routes';
 import invoiceRoutes from './routes/invoice.routes';
 import refundRoutes from './routes/refund.routes';
 import receptionRoutes from './routes/reception.routes';
+import workoutRoutes from './routes/workout.routes';
 
 
 const app: Application = express();
@@ -55,5 +56,6 @@ app.use('/api/payments', paymentRoutes);
 app.use('/api/invoices', invoiceRoutes);
 app.use('/api/refunds', refundRoutes);
 app.use('/api/reception', receptionRoutes);
+app.use('/api/workouts', workoutRoutes);
 
 export default app;
