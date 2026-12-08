@@ -36,7 +36,6 @@ export async function getBranchSettings(branchId: string) {
     },
   );
 }
-
 export interface UpdateBranchSettingsInput {
   timezone?: string;
   currency?: string;

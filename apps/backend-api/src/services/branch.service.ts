@@ -17,7 +17,6 @@ export interface CreateBranchInput {
 }
 
 export type UpdateBranchInput = Partial<CreateBranchInput>;
-
 export interface BranchListOptions {
   page?: number;
   limit?: number;
@@ -246,8 +245,6 @@ if (
   }
 }
 
-
-
 export async function updateBranchStatus(
   branchId: string,
   isActive: boolean,
@@ -285,8 +282,6 @@ export async function updateBranchStatus(
 
   return branch;
 }
-
-
 
 /**
  * Active branches that do not have a Branch Admin assigned.

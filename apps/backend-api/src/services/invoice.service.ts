@@ -401,4 +401,6 @@ export const generateInvoicePdf = async (
   await invoice.save();
 
   return pdfBuffer;
+  
 };
+

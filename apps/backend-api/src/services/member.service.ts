@@ -25,9 +25,6 @@ export interface MemberActor {
   role: UserRole;
   branchId?: string;
 }
-
-
-
 export interface TransferMemberBranchResult {
   member: object;
   message: string;
@@ -35,7 +32,6 @@ export interface TransferMemberBranchResult {
   newBranchId: string;
   trainerRemoved: boolean;
 }
-
 export interface CreateMemberInput {
   firstName: string;
   lastName: string;
@@ -55,7 +51,6 @@ export interface CreateMemberInput {
 
   trainerId?: string;
 }
-
 export interface UpdateMemberInput {
   firstName?: string;
   lastName?: string;
@@ -283,10 +278,8 @@ if (actor.role === UserRole.SUPER_ADMIN) {
   }
 }
 
-
 /**
  * Get members with pagination, search and filters.
- *
  * Super Admin: all branches.
  * Branch Admin / Reception: assigned branch only.
  */

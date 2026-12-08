@@ -19,14 +19,12 @@ export interface MembershipActor {
   role: UserRole;
   branchId?: string;
 }
-
 export interface AssignMembershipInput {
   memberId: string;
   planId: string;
   startDate: string;
   notes?: string;
 }
-
 export interface MembershipListOptions {
   page?: number;
   limit?: number;
@@ -255,7 +253,6 @@ const [membership] = await Membership.create(
 
 /**
  * Get memberships with filters and pagination.
- *
  * Super Admin: all branches, optional branch filter.
  * Branch Admin / Reception: assigned branch only.
  * Member: own memberships only.
@@ -491,10 +488,8 @@ export const getMemberships = async (
   };
 };
 
-
 /**
  * Get one membership's complete details.
- *
  * Super Admin: any branch.
  * Branch Admin / Reception: assigned branch only.
  * Member: own membership only.

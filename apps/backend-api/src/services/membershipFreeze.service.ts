@@ -18,7 +18,6 @@ export interface FreezeActor {
   role: UserRole;
   branchId?: string;
 }
-
 export interface RequestFreezeInput {
   membershipId: string;
   requestedDays: number;
