@@ -10,8 +10,8 @@ class ApiClient {
   ApiClient._();
 
   static const String baseUrl =
-      //'https://musclesmaster.onrender.com/api/';
-      'http://192.168.0.131:5000/api/';
+      'https://musclesmaster.onrender.com/api/';
+      //'http://192.168.0.100:5000/api/';
 
   static const String accessTokenKey = 'mm_access_token';
   static const String userNameKey = 'mm_user_name';

@@ -2,9 +2,12 @@ import 'package:material_ui/material_ui.dart';
 import 'member_profile_screen.dart';
 import 'membership_details_screen.dart';
 import 'attendance_history_screen.dart';
+import 'workout_plan_screen.dart';
 
 import 'membership_model.dart';
 import 'membership_service.dart';
+import 'member_profile_model.dart';
+import 'member_profile_service.dart';
 
 class MemberDashboard extends StatefulWidget {
   final String userName;
@@ -34,10 +37,43 @@ class _MemberDashboardState extends State<MemberDashboard> {
   bool _isMembershipLoading = true;
   String? _membershipError;
 
+  final MemberProfileService _profileService = MemberProfileService();
+  MemberProfileModel? _memberProfile;
+  bool _isProfileLoading = true;
+  String? _profileError;
+
   @override
   void initState() {
     super.initState();
     _fetchMembership();
+    _fetchMemberProfile();
+  }
+
+  Future<void> _fetchMemberProfile() async {
+    if (mounted) {
+      setState(() {
+        _isProfileLoading = true;
+        _profileError = null;
+      });
+    }
+
+    try {
+      final profile = await _profileService.getMyProfile();
+      if (!mounted) return;
+
+      setState(() {
+        _memberProfile = profile;
+        _isProfileLoading = false;
+        _profileError = null;
+      });
+    } catch (error) {
+      if (!mounted) return;
+
+      setState(() {
+        _profileError = error.toString();
+        _isProfileLoading = false;
+      });
+    }
   }
 
   Future<void> _fetchMembership() async {
@@ -63,6 +99,15 @@ class _MemberDashboardState extends State<MemberDashboard> {
       });
     }
   }
+
+void _openWorkoutPlan(BuildContext context) {
+  Navigator.push(
+    context,
+    MaterialPageRoute(
+      builder: (_) => const WorkoutPlanScreen(),
+    ),
+  );
+}
 
   static const Color _navy = Color(0xFF07111D);
   static const Color _navyLight = Color(0xFF102438);
@@ -893,7 +938,13 @@ class _MemberDashboardState extends State<MemberDashboard> {
             width: double.infinity,
             height: 34,
             child: ElevatedButton(
-              onPressed: () => _showMessage(context, title),
+              onPressed: () {
+  if (title == 'Your Workout Plan') {
+    _openWorkoutPlan(context);
+  } else {
+    _showMessage(context, title);
+  }
+},
               style: ElevatedButton.styleFrom(
                 backgroundColor: _orange,
                 foregroundColor: Colors.white,
@@ -1000,6 +1051,33 @@ class _MemberDashboardState extends State<MemberDashboard> {
   // ---------------------------------------------------------
 
   Widget _buildTrainerCard(BuildContext context) {
+    final profile = _memberProfile;
+    final trainerName = profile?.trainerName.trim() ?? '';
+    final trainerEmail = profile?.trainerEmail.trim() ?? '';
+    final trainerMobile = profile?.trainerMobile.trim() ?? '';
+    final hasTrainer = trainerName.isNotEmpty;
+
+    Widget trainerAction({
+      required String label,
+      required VoidCallback? onPressed,
+    }) {
+      return OutlinedButton(
+        onPressed: onPressed,
+        style: OutlinedButton.styleFrom(
+          foregroundColor: _orangeLight,
+          side: const BorderSide(color: _orange),
+          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(22),
+          ),
+        ),
+        child: Text(
+          label,
+          style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w800),
+        ),
+      );
+    }
+
     return Container(
       margin: const EdgeInsets.symmetric(horizontal: 20),
       padding: const EdgeInsets.all(16),
@@ -1009,6 +1087,7 @@ class _MemberDashboardState extends State<MemberDashboard> {
         border: Border.all(color: _cardBorder),
       ),
       child: Row(
+        crossAxisAlignment: CrossAxisAlignment.center,
         children: [
           Container(
             height: 62,
@@ -1018,54 +1097,95 @@ class _MemberDashboardState extends State<MemberDashboard> {
               shape: BoxShape.circle,
               border: Border.all(color: _orange.withValues(alpha: 0.5)),
             ),
-            child: const Icon(
-              Icons.person_rounded,
+            child: Icon(
+              hasTrainer ? Icons.person_rounded : Icons.person_off_outlined,
               color: Colors.white,
               size: 38,
             ),
           ),
           const SizedBox(width: 13),
-          const Expanded(
+          Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(
+                const Text(
                   'Your Personal Trainer',
                   style: TextStyle(color: _textMuted, fontSize: 11),
                 ),
-                SizedBox(height: 5),
-                Text(
-                  'Trainer details',
-                  style: TextStyle(
-                    color: Colors.white,
-                    fontSize: 15,
-                    fontWeight: FontWeight.w800,
+                const SizedBox(height: 5),
+                if (_isProfileLoading)
+                  const Text(
+                    'Loading trainer details...',
+                    style: TextStyle(
+                      color: Colors.white,
+                      fontSize: 13,
+                      fontWeight: FontWeight.w600,
+                    ),
+                  )
+                else if (_profileError != null)
+                  const Text(
+                    'Unable to load trainer details',
+                    style: TextStyle(
+                      color: Colors.orangeAccent,
+                      fontSize: 12,
+                      fontWeight: FontWeight.w600,
+                    ),
+                  )
+                else
+                  Text(
+                    hasTrainer ? trainerName : 'No Trainer Assigned',
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
+                    style: const TextStyle(
+                      color: Colors.white,
+                      fontSize: 15,
+                      fontWeight: FontWeight.w800,
+                    ),
                   ),
-                ),
-                SizedBox(height: 5),
+                const SizedBox(height: 5),
                 Text(
-                  'Connect with your trainer',
-                  style: TextStyle(color: _textMuted, fontSize: 10),
+                  _isProfileLoading
+                      ? 'Please wait'
+                      : _profileError != null
+                          ? 'Check your connection and retry'
+                          : hasTrainer
+                              ? (trainerMobile.isNotEmpty
+                                  ? trainerMobile
+                                  : trainerEmail.isNotEmpty
+                                      ? trainerEmail
+                                      : 'Trainer assigned')
+                              : 'Contact reception to get a trainer assigned',
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
+                  style: const TextStyle(
+                    color: _textMuted,
+                    fontSize: 10,
+                    height: 1.4,
+                  ),
                 ),
               ],
             ),
           ),
           const SizedBox(width: 8),
-          OutlinedButton(
-            onPressed: () => _showMessage(context, 'Trainer chat'),
-            style: OutlinedButton.styleFrom(
-              foregroundColor: _orangeLight,
-              side: const BorderSide(color: _orange),
-              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
-              shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(22),
-              ),
+          if (_profileError != null)
+            trainerAction(
+              label: 'Retry',
+              onPressed: _fetchMemberProfile,
+            )
+          else
+            trainerAction(
+              label: hasTrainer ? 'View' : 'Profile',
+              onPressed: _isProfileLoading
+                  ? null
+                  : () {
+                      Navigator.push(
+                        context,
+                        MaterialPageRoute(
+                          builder: (_) => const MemberProfileScreen(),
+                        ),
+                      );
+                    },
             ),
-            child: const Text(
-              'Chat  →',
-              style: TextStyle(fontSize: 11, fontWeight: FontWeight.w800),
-            ),
-          ),
         ],
       ),
     );
@@ -1134,6 +1254,8 @@ Widget _buildBottomNavigation(BuildContext context) {
                                   const AttendanceHistoryScreen(),
                             ),
                           );
+                        } else if (item.title == 'Workouts') {
+                          _openWorkoutPlan(context);
                         } else {
                           _showMessage(context, item.title);
                         }
