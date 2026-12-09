@@ -6,6 +6,8 @@ import {
   getMyWorkoutPlanHandler,
   getMemberWorkoutPlansHandler,
   updateWorkoutPlanHandler,
+  getMyWorkoutProgressHandler,
+updateMyExerciseProgressHandler,
 } from '../controllers/workout.controller';
 
 import { authenticate } from '../middlewares/auth.middleware';
@@ -27,6 +29,18 @@ router.get(
   '/my-plan',
   allowRoles(UserRole.MEMBER),
   getMyWorkoutPlanHandler,
+);
+
+router.get(
+  '/my-progress',
+  allowRoles(UserRole.MEMBER),
+  getMyWorkoutProgressHandler,
+);
+
+router.patch(
+  '/my-progress',
+  allowRoles(UserRole.MEMBER),
+  updateMyExerciseProgressHandler,
 );
 
 // Create and assign a workout plan.

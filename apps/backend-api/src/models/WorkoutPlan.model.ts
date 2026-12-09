@@ -8,12 +8,14 @@ export enum WorkoutPlanStatus {
 }
 
 export interface IWorkoutExercise {
+  _id?: mongoose.Types.ObjectId;
   name: string;
   description?: string;
   sets: number;
   reps: string;
   restSeconds?: number;
   instructions?: string;
+  
 }
 
 export interface IWorkoutDay {

@@ -8,10 +8,14 @@ import {
   getMyWorkoutPlan,
   getMemberWorkoutPlans,
   updateWorkoutPlan,
+  getMyWorkoutProgress,
+  updateMyExerciseProgress,
+  type UpdateExerciseProgressInput,
   type WorkoutActor,
   type CreateWorkoutPlanInput,
   type UpdateWorkoutPlanInput,
 } from '../services/workout.service';
+import { error } from 'winston';
 
 const getErrorStatus = (error: unknown, fallback = 500): number => {
   if (typeof error !== 'object' || error === null) {
@@ -252,3 +256,70 @@ export const updateWorkoutPlanHandler = async (
     });
   }
 };
+
+getErrorMessage(error, 'Unable to process request')
+export async function getMyWorkoutProgressHandler(
+  req: AuthRequest,
+  res: Response,
+) {
+  try {
+    const actor = getActor(req);
+
+    if (!actor) {
+      return res.status(401).json({
+        success: false,
+        message: 'Unauthorized',
+      });
+    }
+
+    const sessionDate = String(req.query.sessionDate ?? '');
+
+    const progress = await getMyWorkoutProgress(actor, sessionDate);
+
+    return res.status(200).json({
+      success: true,
+      message: 'Workout progress fetched successfully',
+      data: progress,
+    });
+  } catch (error) {
+    console.error('Get workout progress error:', error);
+
+    return res.status(getErrorStatus(error)).json({
+      success: false,
+      message: getErrorMessage(error, 'Unable to fetch workout progress'),
+    });
+  }
+}
+
+export async function updateMyExerciseProgressHandler(
+  req: AuthRequest,
+  res: Response,
+) {
+  try {
+    const actor = getActor(req);
+
+    if (!actor) {
+      return res.status(401).json({
+        success: false,
+        message: 'Unauthorized',
+      });
+    }
+
+    const data = req.body as UpdateExerciseProgressInput;
+
+    const progress = await updateMyExerciseProgress(actor, data);
+
+    return res.status(200).json({
+      success: true,
+      message: 'Exercise progress updated successfully',
+      data: progress,
+    });
+  } catch (error) {
+    console.error('Update workout progress error:', error);
+
+    return res.status(getErrorStatus(error)).json({
+      success: false,
+      message: getErrorMessage(error, 'Unable to update workout progress'),
+    });
+  }
+}

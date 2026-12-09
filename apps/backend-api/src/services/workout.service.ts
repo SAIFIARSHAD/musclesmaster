@@ -4,6 +4,8 @@ import mongoose from 'mongoose';
 import { Member, MemberStatus } from '../models/Member.model';
 import { User } from '../models/User.model';
 import { UserRole } from '../constants/roles.enum';
+import { WorkoutProgress } from '../models/WorkoutProgress.model';
+
 
 import {
   WorkoutPlan,
@@ -357,3 +359,162 @@ export async function updateWorkoutPlan(
 
   return plan;
 }
+
+
+export interface UpdateExerciseProgressInput {
+  dayOfWeek: number;
+  exerciseId: string;
+  sessionDate: string; // YYYY-MM-DD
+  isCompleted: boolean;
+}
+
+/**
+ * Get the logged-in member's exercise progress for a particular date.
+ */
+export async function getMyWorkoutProgress(
+  actor: WorkoutActor,
+  sessionDate: string,
+) {
+  if (actor.role !== UserRole.MEMBER) {
+    return fail('Only members can access workout progress', 403);
+  }
+
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(sessionDate)) {
+    return fail('Invalid session date. Use YYYY-MM-DD format', 400);
+  }
+
+  const member = await Member.findOne({ userId: actor.userId });
+
+  if (!member) {
+    return fail('Member profile not found', 404);
+  }
+
+  const plan = await WorkoutPlan.findOne({
+    memberId: member._id,
+    status: WorkoutPlanStatus.ACTIVE,
+  }).sort({ startDate: -1, createdAt: -1 });
+
+  if (!plan) {
+    return fail('No active workout plan found', 404);
+  }
+
+  const progress = await WorkoutProgress.findOne({
+    memberId: member._id,
+    workoutPlanId: plan._id,
+  }).lean();
+
+  const exerciseProgress = (progress?.exerciseProgress ?? []).filter(
+    (item) => item.sessionDate === sessionDate,
+  );
+
+  return {
+    workoutPlanId: plan._id,
+    sessionDate,
+    exerciseProgress,
+  };
+}
+
+/**
+ * Save or update one exercise's completion status in MongoDB.
+ */
+export async function updateMyExerciseProgress(
+  actor: WorkoutActor,
+  data: UpdateExerciseProgressInput,
+) {
+  if (actor.role !== UserRole.MEMBER) {
+    return fail('Only members can update workout progress', 403);
+  }
+
+  if (
+    !Number.isInteger(data.dayOfWeek) ||
+    data.dayOfWeek < 1 ||
+    data.dayOfWeek > 7
+  ) {
+    return fail('Invalid workout day', 400);
+  }
+
+  validateObjectId(data.exerciseId, 'exercise ID');
+
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(data.sessionDate)) {
+    return fail('Invalid session date. Use YYYY-MM-DD format', 400);
+  }
+
+  if (typeof data.isCompleted !== 'boolean') {
+    return fail('isCompleted must be true or false', 400);
+  }
+
+  const member = await Member.findOne({ userId: actor.userId });
+
+  if (!member) {
+    return fail('Member profile not found', 404);
+  }
+
+  const plan = await WorkoutPlan.findOne({
+    memberId: member._id,
+    status: WorkoutPlanStatus.ACTIVE,
+  }).sort({ startDate: -1, createdAt: -1 });
+
+  if (!plan) {
+    return fail('No active workout plan found', 404);
+  }
+
+  const workoutDay = plan.days.find(
+    (day) => day.dayOfWeek === data.dayOfWeek,
+  );
+
+  if (!workoutDay) {
+    return fail('Workout day not found in assigned plan', 404);
+  }
+
+  const exerciseExists = workoutDay.exercises.some(
+    (exercise) => String(exercise._id) === data.exerciseId,
+  );
+
+  if (!exerciseExists) {
+    return fail('Exercise does not belong to this workout day', 404);
+  }
+
+  let progress = await WorkoutProgress.findOne({
+    memberId: member._id,
+    workoutPlanId: plan._id,
+  });
+
+  if (!progress) {
+    progress = new WorkoutProgress({
+      memberId: member._id,
+      workoutPlanId: plan._id,
+      exerciseProgress: [],
+    });
+  }
+
+  const existingEntry = progress.exerciseProgress.find(
+    (item) =>
+      item.dayOfWeek === data.dayOfWeek &&
+      String(item.exerciseId) === data.exerciseId &&
+      item.sessionDate === data.sessionDate,
+  );
+
+  if (existingEntry) {
+    existingEntry.isCompleted = data.isCompleted;
+    existingEntry.completedAt = data.isCompleted ? new Date() : null;
+  } else {
+    progress.exerciseProgress.push({
+      dayOfWeek: data.dayOfWeek,
+      exerciseId: new mongoose.Types.ObjectId(data.exerciseId),
+      sessionDate: data.sessionDate,
+      isCompleted: data.isCompleted,
+      completedAt: data.isCompleted ? new Date() : null,
+    });
+  }
+
+  await progress.save();
+
+  return {
+    workoutPlanId: plan._id,
+    sessionDate: data.sessionDate,
+    exerciseProgress: progress.exerciseProgress.filter(
+      (item) => item.sessionDate === data.sessionDate,
+    ),
+  };
+}
+
