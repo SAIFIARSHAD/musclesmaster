@@ -3,6 +3,7 @@ import 'member_profile_screen.dart';
 import 'membership_details_screen.dart';
 import 'attendance_history_screen.dart';
 import 'workout_plan_screen.dart';
+import 'diet_plan_screen.dart';
 
 import 'membership_model.dart';
 import 'membership_service.dart';
@@ -105,6 +106,15 @@ void _openWorkoutPlan(BuildContext context) {
     context,
     MaterialPageRoute(
       builder: (_) => const WorkoutPlanScreen(),
+    ),
+  );
+}
+
+void _openDietPlan(BuildContext context) {
+  Navigator.push(
+    context,
+    MaterialPageRoute(
+      builder: (_) => const DietPlanScreen(),
     ),
   );
 }
@@ -938,9 +948,11 @@ void _openWorkoutPlan(BuildContext context) {
             width: double.infinity,
             height: 34,
             child: ElevatedButton(
-              onPressed: () {
+onPressed: () {
   if (title == 'Your Workout Plan') {
     _openWorkoutPlan(context);
+  } else if (title == 'Your Diet Plan') {
+    _openDietPlan(context);
   } else {
     _showMessage(context, title);
   }
