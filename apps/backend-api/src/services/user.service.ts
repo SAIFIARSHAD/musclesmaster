@@ -728,4 +728,45 @@ export async function deleteUser(
   });
 }
 
+export async function getMyProfile(actor: UserActor) {
+  if (!mongoose.isValidObjectId(actor.userId)) {
+    return fail('Invalid authenticated user ID', 400);
+  }
+
+  const user = await User.findById(actor.userId)
+    .select(
+      '_id name email mobile role branchId isActive createdAt updatedAt',
+    )
+    .lean();
+
+  if (!user) {
+    return fail('Authenticated user not found', 404);
+  }
+
+  if (user.role !== UserRole.TRAINER) {
+    return fail('This endpoint is available for trainers only', 403);
+  }
+
+  let branch = null;
+
+  if (user.branchId) {
+    branch = await Branch.findById(user.branchId)
+      .select(
+        '_id name code address city state phone email isActive',
+      )
+      .lean();
+  }
+
+  return {
+    id: String(user._id),
+    name: user.name,
+    email: user.email,
+    mobile: user.mobile,
+    role: user.role,
+    isActive: user.isActive,
+    createdAt: user.createdAt,
+    updatedAt: user.updatedAt,
+    branch,
+  };
+}
 

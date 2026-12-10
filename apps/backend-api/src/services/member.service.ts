@@ -426,21 +426,36 @@ export async function getMemberById(
     return fail('Member not found', 404);
   }
 
-  // Branch-level access control.
-  if (
-    actor.role === UserRole.BRANCH_ADMIN ||
-    actor.role === UserRole.RECEPTION
-  ) {
-    const branchId = requireBranchId(actor.branchId);
+  // Role-based access control.
+if (
+  actor.role === UserRole.BRANCH_ADMIN ||
+  actor.role === UserRole.RECEPTION
+) {
+  const branchId = requireBranchId(actor.branchId);
 
-    if (String(member.branchId) !== branchId) {
-      return fail(
-        'You can access members from your assigned branch only',
-        403,
-      );
-    }
+  if (String(member.branchId) !== branchId) {
+    return fail(
+      'You can access members from your assigned branch only',
+      403,
+    );
+  }
+} else if (actor.role === UserRole.TRAINER) {
+  // Trainer can view only members assigned to them.
+  if (!mongoose.isValidObjectId(actor.userId)) {
+    return fail('Invalid trainer ID', 400);
   }
 
+  if (
+    !member.trainerId ||
+    String(member.trainerId) !== actor.userId
+  ) {
+    return fail(
+      'You can access only members assigned to you',
+      403,
+    );
+  }
+}
+  
   // Members can view only their own profile.
   if (
     actor.role === UserRole.MEMBER &&

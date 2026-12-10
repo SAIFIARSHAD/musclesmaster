@@ -42,6 +42,7 @@ router.get(
     UserRole.BRANCH_ADMIN,
     UserRole.RECEPTION,
     UserRole.MEMBER,
+    UserRole.TRAINER,
   ),
   getMemberByIdHandler,
 );

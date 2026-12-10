@@ -1,4 +1,3 @@
-
 import mongoose, { Document, Schema } from 'mongoose';
 
 export interface IExerciseProgress {
@@ -7,7 +6,7 @@ export interface IExerciseProgress {
   isCompleted: boolean;
   completedAt?: Date | null;
   sessionDate: string;
-  _id?: mongoose.Types.ObjectId;
+  
 }
 
 export interface IWorkoutProgress extends Document {

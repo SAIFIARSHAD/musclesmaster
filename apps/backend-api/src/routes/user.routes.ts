@@ -6,6 +6,7 @@ import {
   getUsersHandler,
   updateUserHandler,
   updateUserStatusHandler,
+  getMyProfileHandler,
 } from '../controllers/user.controller';
 
 import { authenticate } from '../middlewares/auth.middleware';
@@ -22,6 +23,13 @@ const router = Router();
 
 // Every user-management endpoint requires authentication.
 router.use(authenticate);
+
+// Authenticated trainer can access only their own profile.
+router.get(
+  '/me',
+  allowRoles(UserRole.TRAINER),
+  getMyProfileHandler,
+);
 
 // Only Super Admin and Branch Admin can access these routes.
 // Branch-level and target-role restrictions are enforced in user.service.ts.

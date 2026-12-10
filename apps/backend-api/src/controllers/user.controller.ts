@@ -6,6 +6,7 @@ import {
   getUsers,
   updateUser,
   updateUserStatus,
+  getMyProfile,
   type UserActor,
 } from '../services/user.service';
 import { UserRole } from '../constants/roles.enum';
@@ -273,6 +274,38 @@ export const deleteUserHandler = async (
     return res.status(getErrorStatus(error)).json({
       success: false,
       message: getErrorMessage(error, 'Unable to delete user'),
+    });
+  }
+};
+
+export const getMyProfileHandler = async (
+  req: AuthRequest,
+  res: Response,
+) => {
+  try {
+    const actor = getActor(req);
+
+    if (!actor) {
+      return res.status(401).json({
+        success: false,
+        message: 'Unauthorized',
+      });
+    }
+
+    const profile = await getMyProfile(actor);
+
+    return res.status(200).json({
+      success: true,
+      message: 'Profile fetched successfully',
+      data: profile,
+    });
+  } catch (error: unknown) {
+    return res.status(getErrorStatus(error)).json({
+      success: false,
+      message: getErrorMessage(
+        error,
+        'Unable to fetch profile',
+      ),
     });
   }
 };
