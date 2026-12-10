@@ -29,6 +29,7 @@ router.get(
     UserRole.SUPER_ADMIN,
     UserRole.BRANCH_ADMIN,
     UserRole.RECEPTION,
+    UserRole.TRAINER,
   ),
   getMembersHandler,
 );

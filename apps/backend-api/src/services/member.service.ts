@@ -294,37 +294,56 @@ export async function getMembers(
 
   // Branch-level access control
   if (
-    actor.role === UserRole.BRANCH_ADMIN ||
-    actor.role === UserRole.RECEPTION
+  actor.role === UserRole.BRANCH_ADMIN ||
+  actor.role === UserRole.RECEPTION
+) {
+  const branchId = requireBranchId(actor.branchId);
+
+  filter.branchId = new mongoose.Types.ObjectId(branchId);
+
+  if (
+    options.branchId &&
+    options.branchId !== branchId
   ) {
-    const branchId = requireBranchId(actor.branchId);
-
-    filter.branchId = new mongoose.Types.ObjectId(branchId);
-
-    // Prevent access to another branch through query parameters.
-    if (
-      options.branchId &&
-      options.branchId !== branchId
-    ) {
-      return fail(
-        'You can access members from your assigned branch only',
-        403,
-      );
-    }
-  } else if (actor.role === UserRole.SUPER_ADMIN) {
-    if (options.branchId) {
-      if (!mongoose.isValidObjectId(options.branchId)) {
-        return fail('Invalid branch ID', 400);
-      }
-
-      filter.branchId = new mongoose.Types.ObjectId(
-        options.branchId,
-      );
-    }
-  } else {
-    return fail('Access denied', 403);
+    return fail(
+      'You can access members from your assigned branch only',
+      403,
+    );
+  }
+} else if (actor.role === UserRole.TRAINER) {
+  // Trainer can access only members assigned to them.
+  if (!mongoose.isValidObjectId(actor.userId)) {
+    return fail('Invalid trainer ID', 400);
   }
 
+  filter.trainerId = new mongoose.Types.ObjectId(
+    actor.userId,
+  );
+
+  // Prevent querying another branch.
+  if (
+    options.branchId &&
+    actor.branchId &&
+    options.branchId !== actor.branchId
+  ) {
+    return fail(
+      'You can access members from your assigned branch only',
+      403,
+    );
+  }
+} else if (actor.role === UserRole.SUPER_ADMIN) {
+  if (options.branchId) {
+    if (!mongoose.isValidObjectId(options.branchId)) {
+      return fail('Invalid branch ID', 400);
+    }
+
+    filter.branchId = new mongoose.Types.ObjectId(
+      options.branchId,
+    );
+  }
+} else {
+  return fail('Access denied', 403);
+}
   // Status filter
   if (options.status) {
     if (!Object.values(MemberStatus).includes(options.status)) {
@@ -386,9 +405,6 @@ export async function getMembers(
     },
   };
 }
-
-
-
 /**
  * Get one member's complete profile.
  *
@@ -470,15 +486,11 @@ export async function getMemberById(
   };
 }
 
-
-
 /**
  * Update member personal and fitness details.
- *
  * Super Admin / Branch Admin: Personal + Fitness details.
  * Reception: Personal details only.
  * Member: Own limited profile only.
- *
  * Member and MemberProfile are updated atomically.
  * Linked User account details are synchronized.
  */
@@ -733,15 +745,10 @@ export async function updateMember(
     await session.endSession();
   }
 }
-
-
-
 /**
  * Assign, transfer or remove a trainer from a member.
- *
  * Branch Admin / Reception:
  * Can manage members only in their assigned branch.
- *
  * Super Admin:
  * Can manage members across branches.
  */
@@ -824,14 +831,12 @@ export async function updateMemberTrainer(
 
 /**
  * Transfer a member from one branch to another.
- *
  * Super Admin only.
  * Updates Member.branchId and User.branchId atomically.
  */
 
 /**
  * Transfer a member from one branch to another.
- *
  * Super Admin only.
  * Updates Member.branchId and User.branchId atomically.
  */
