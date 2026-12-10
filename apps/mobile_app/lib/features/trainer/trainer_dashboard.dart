@@ -1,5 +1,8 @@
 import 'package:material_ui/material_ui.dart';
 
+import 'trainer_members_screen.dart';
+import 'trainer_profile_screen.dart';
+
 class TrainerDashboard extends StatelessWidget {
   final String userName;
   final String branchName;
@@ -26,6 +29,24 @@ class TrainerDashboard extends StatelessWidget {
     if (name.isEmpty) return 'Trainer';
     return name.split(' ').first;
   }
+
+  void _openMembers(BuildContext context) {
+    Navigator.push(
+      context,
+      MaterialPageRoute(
+        builder: (_) => const TrainerMembersScreen(),
+      ),
+    );
+  }
+
+  void _openProfile(BuildContext context) {
+  Navigator.push(
+    context,
+    MaterialPageRoute(
+      builder: (_) => const TrainerProfileScreen(),
+    ),
+  );
+}
 
   @override
   Widget build(BuildContext context) {
@@ -302,7 +323,7 @@ class TrainerDashboard extends StatelessWidget {
             title: 'My Members',
             subtitle: 'Manage members',
             color: const Color(0xFF8B5CF6),
-            onTap: () => _showMessage(context, 'My Members'),
+            onTap: () => _openMembers(context),
           ),
           _buildOverviewCard(
             icon: Icons.fitness_center_rounded,
@@ -471,7 +492,9 @@ class TrainerDashboard extends StatelessWidget {
     required Color color,
   }) {
     return InkWell(
-      onTap: () => _showMessage(context, title),
+      onTap: title == 'My Members'
+          ? () => _openMembers(context)
+          : () => _showMessage(context, title),
       borderRadius: BorderRadius.circular(20),
       child: Container(
         height: 158,
@@ -585,10 +608,9 @@ class TrainerDashboard extends StatelessWidget {
                 child: Padding(
                   padding: const EdgeInsets.only(right: 8),
                   child: InkWell(
-                    onTap: () => _showMessage(
-                      context,
-                      action.title,
-                    ),
+                    onTap: action.title == 'Members'
+                        ? () => _openMembers(context)
+                        : () => _showMessage(context, action.title),
                     borderRadius: BorderRadius.circular(17),
                     child: Container(
                       height: 100,
@@ -740,8 +762,12 @@ class TrainerDashboard extends StatelessWidget {
               return Expanded(
                 child: InkWell(
                   onTap: selected
-                      ? null
-                      : () => _showMessage(context, item.title),
+                    ? null
+                    : item.title == 'Members'
+                        ? () => _openMembers(context)
+                        : item.title == 'Profile'
+                            ? () => _openProfile(context)
+                            : () => _showMessage(context, item.title),
                   borderRadius: BorderRadius.circular(14),
                   child: Padding(
                     padding: const EdgeInsets.symmetric(vertical: 6),
