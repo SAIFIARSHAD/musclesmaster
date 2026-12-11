@@ -7,8 +7,16 @@ import {
   getMemberWorkoutPlansHandler,
   updateWorkoutPlanHandler,
   getMyWorkoutProgressHandler,
-updateMyExerciseProgressHandler,
+  updateMyExerciseProgressHandler,
 } from '../controllers/workout.controller';
+
+import {
+  getExercisesHandler,
+  getExerciseByIdHandler,
+  createExerciseHandler,
+  updateExerciseHandler,
+  updateExerciseStatusHandler,
+} from '../controllers/exercise.controller';
 
 import { authenticate } from '../middlewares/auth.middleware';
 import { allowRoles } from '../middlewares/role.middleware';
@@ -19,10 +27,70 @@ import {
   validateUpdateWorkoutPlan,
 } from '../validators/workout.validator';
 
+import {
+  validateCreateExercise,
+  validateUpdateExercise,
+  validateExerciseStatus,
+} from '../validators/exercise.validator';
+
 const router = Router();
 
-// All workout APIs require authentication.
+// All workout and exercise APIs require authentication.
 router.use(authenticate);
+
+const exerciseAccessRoles = [
+  UserRole.SUPER_ADMIN,
+  UserRole.BRANCH_ADMIN,
+  UserRole.TRAINER,
+];
+
+// ==========================================
+// EXERCISE LIBRARY ROUTES
+// ==========================================
+
+// Get exercises with optional search and filters.
+router.get(
+  '/exercises',
+  allowRoles(...exerciseAccessRoles),
+  getExercisesHandler,
+);
+
+// Get exercise details.
+router.get(
+  '/exercises/:id',
+  allowRoles(...exerciseAccessRoles),
+  getExerciseByIdHandler,
+);
+
+// Create common or branch-specific exercise.
+// Scope and branch are decided by backend based on actor role.
+router.post(
+  '/exercises',
+  allowRoles(...exerciseAccessRoles),
+  validateCreateExercise,
+  createExerciseHandler,
+);
+
+// Update an exercise.
+// Service checks ownership and exercise scope.
+router.put(
+  '/exercises/:id',
+  allowRoles(...exerciseAccessRoles),
+  validateUpdateExercise,
+  updateExerciseHandler,
+);
+
+// Activate or deactivate an exercise.
+router.patch(
+  '/exercises/:id/status',
+  allowRoles(...exerciseAccessRoles),
+  validateExerciseStatus,
+  updateExerciseStatusHandler,
+);
+
+// ==========================================
+// MEMBER WORKOUT ROUTES
+// ==========================================
 
 // Member: Fetch only their own active workout plan.
 router.get(
@@ -43,8 +111,11 @@ router.patch(
   updateMyExerciseProgressHandler,
 );
 
+// ==========================================
+// WORKOUT PLAN ROUTES
+// ==========================================
+
 // Create and assign a workout plan.
-// Super Admin, Branch Admin and assigned Trainer.
 router.post(
   '/',
   allowRoles(

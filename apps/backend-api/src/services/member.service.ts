@@ -412,6 +412,14 @@ export async function getMembers(
  * Branch Admin / Reception: assigned branch only.
  * Member: own profile only.
  */
+/**
+ * Get one member's complete profile.
+ *
+ * Super Admin: Any branch.
+ * Branch Admin / Reception: Assigned branch only.
+ * Trainer: Only members assigned to them.
+ * Member: Own profile only.
+ */
 export async function getMemberById(
   memberId: string,
   actor: MemberActor,
@@ -427,46 +435,51 @@ export async function getMemberById(
   }
 
   // Role-based access control.
-if (
-  actor.role === UserRole.BRANCH_ADMIN ||
-  actor.role === UserRole.RECEPTION
-) {
-  const branchId = requireBranchId(actor.branchId);
-
-  if (String(member.branchId) !== branchId) {
-    return fail(
-      'You can access members from your assigned branch only',
-      403,
-    );
-  }
-} else if (actor.role === UserRole.TRAINER) {
-  // Trainer can view only members assigned to them.
-  if (!mongoose.isValidObjectId(actor.userId)) {
-    return fail('Invalid trainer ID', 400);
-  }
-
   if (
-    !member.trainerId ||
-    String(member.trainerId) !== actor.userId
+    actor.role === UserRole.BRANCH_ADMIN ||
+    actor.role === UserRole.RECEPTION
   ) {
-    return fail(
-      'You can access only members assigned to you',
-      403,
-    );
-  }
-}
-  
-  // Members can view only their own profile.
-  if (
-    actor.role === UserRole.MEMBER &&
-    String(member.userId) !== actor.userId
-  ) {
-    return fail('You can access your own profile only', 403);
+    const branchId = requireBranchId(actor.branchId);
+
+    if (String(member.branchId) !== branchId) {
+      return fail(
+        'You can access members from your assigned branch only',
+        403,
+      );
+    }
+  } else if (actor.role === UserRole.TRAINER) {
+    // Trainer can view only members assigned to them.
+    if (!mongoose.isValidObjectId(actor.userId)) {
+      return fail('Invalid trainer ID', 400);
+    }
+
+    if (
+      !member.trainerId ||
+      String(member.trainerId) !== actor.userId
+    ) {
+      return fail(
+        'You can access only members assigned to you',
+        403,
+      );
+    }
+  } else if (actor.role === UserRole.MEMBER) {
+    // Members can view only their own profile.
+    if (String(member.userId) !== actor.userId) {
+      return fail(
+        'You can access your own profile only',
+        403,
+      );
+    }
+  } else if (actor.role !== UserRole.SUPER_ADMIN) {
+    // Reject all other roles.
+    return fail('Access denied', 403);
   }
 
   // Fetch related records.
   const [profile, user, branch, trainer] = await Promise.all([
-    MemberProfile.findOne({ memberId: member._id }).lean(),
+    MemberProfile.findOne({
+      memberId: member._id,
+    }).lean(),
 
     User.findById(member.userId)
       .select(
@@ -475,7 +488,9 @@ if (
       .lean(),
 
     Branch.findById(member.branchId)
-      .select('_id name code address city state phone email isActive')
+      .select(
+        '_id name code address city state phone email isActive',
+      )
       .lean(),
 
     member.trainerId
