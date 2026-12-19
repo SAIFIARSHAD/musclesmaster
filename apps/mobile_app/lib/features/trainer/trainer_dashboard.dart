@@ -1,7 +1,10 @@
+
 import 'package:material_ui/material_ui.dart';
 
 import 'trainer_members_screen.dart';
 import 'trainer_profile_screen.dart';
+import 'exercise_library_screen.dart';
+import 'workout_template_list_screen.dart';
 
 class TrainerDashboard extends StatelessWidget {
   final String userName;
@@ -30,6 +33,10 @@ class TrainerDashboard extends StatelessWidget {
     return name.split(' ').first;
   }
 
+  // ---------------------------------------------------------
+  // NAVIGATION
+  // ---------------------------------------------------------
+
   void _openMembers(BuildContext context) {
     Navigator.push(
       context,
@@ -40,13 +47,35 @@ class TrainerDashboard extends StatelessWidget {
   }
 
   void _openProfile(BuildContext context) {
-  Navigator.push(
-    context,
-    MaterialPageRoute(
-      builder: (_) => const TrainerProfileScreen(),
-    ),
-  );
-}
+    Navigator.push(
+      context,
+      MaterialPageRoute(
+        builder: (_) => const TrainerProfileScreen(),
+      ),
+    );
+  }
+
+  void _openExerciseLibrary(BuildContext context) {
+    Navigator.push(
+      context,
+      MaterialPageRoute(
+        builder: (_) => const ExerciseLibraryScreen(),
+      ),
+    );
+  }
+
+  void _openWorkoutTemplates(BuildContext context) {
+    Navigator.push(
+      context,
+      MaterialPageRoute(
+        builder: (_) => const WorkoutTemplateListScreen(),
+      ),
+    );
+  }
+
+  // ---------------------------------------------------------
+  // BUILD
+  // ---------------------------------------------------------
 
   @override
   Widget build(BuildContext context) {
@@ -333,6 +362,20 @@ class TrainerDashboard extends StatelessWidget {
             onTap: () => _showMessage(context, 'Workout Plans'),
           ),
           _buildOverviewCard(
+            icon: Icons.library_books_rounded,
+            title: 'Exercise Library',
+            subtitle: 'Browse exercises',
+            color: const Color(0xFF22B8CF),
+            onTap: () => _openExerciseLibrary(context),
+          ),
+          _buildOverviewCard(
+            icon: Icons.library_books_rounded,
+            title: 'Workout Templates',
+            subtitle: 'Browse templates',
+            color: const Color(0xFF8B5CF6),
+            onTap: () => _openWorkoutTemplates(context),
+          ),
+          _buildOverviewCard(
             icon: Icons.calendar_month_rounded,
             title: 'My Schedule',
             subtitle: 'View sessions',
@@ -479,6 +522,30 @@ class TrainerDashboard extends StatelessWidget {
               ),
             ],
           ),
+          const SizedBox(height: 12),
+          Row(
+            children: [
+              Expanded(
+                child: _buildWorkspaceTile(
+                  context,
+                  icon: Icons.library_books_rounded,
+                  title: 'Exercise Library',
+                  subtitle: 'Browse common and branch exercises',
+                  color: const Color(0xFF22B8CF),
+                ),
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: _buildWorkspaceTile(
+                  context,
+                  icon: Icons.library_books_rounded,
+                  title: 'Workout Templates',
+                  subtitle: 'Browse branch and personal templates',
+                  color: const Color(0xFF8B5CF6),
+                ),
+              ),
+            ],
+          ),
         ],
       ),
     );
@@ -494,7 +561,11 @@ class TrainerDashboard extends StatelessWidget {
     return InkWell(
       onTap: title == 'My Members'
           ? () => _openMembers(context)
-          : () => _showMessage(context, title),
+          : title == 'Exercise Library'
+              ? () => _openExerciseLibrary(context)
+              : title == 'Workout Templates'
+                  ? () => _openWorkoutTemplates(context)
+                  : () => _showMessage(context, title),
       borderRadius: BorderRadius.circular(20),
       child: Container(
         height: 158,
@@ -762,12 +833,12 @@ class TrainerDashboard extends StatelessWidget {
               return Expanded(
                 child: InkWell(
                   onTap: selected
-                    ? null
-                    : item.title == 'Members'
-                        ? () => _openMembers(context)
-                        : item.title == 'Profile'
-                            ? () => _openProfile(context)
-                            : () => _showMessage(context, item.title),
+                      ? null
+                      : item.title == 'Members'
+                          ? () => _openMembers(context)
+                          : item.title == 'Profile'
+                              ? () => _openProfile(context)
+                              : () => _showMessage(context, item.title),
                   borderRadius: BorderRadius.circular(14),
                   child: Padding(
                     padding: const EdgeInsets.symmetric(vertical: 6),
@@ -776,9 +847,7 @@ class TrainerDashboard extends StatelessWidget {
                       children: [
                         Icon(
                           item.icon,
-                          color: selected
-                              ? _orangeLight
-                              : _textMuted,
+                          color: selected ? _orangeLight : _textMuted,
                           size: 23,
                         ),
                         const SizedBox(height: 5),
@@ -787,9 +856,7 @@ class TrainerDashboard extends StatelessWidget {
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
                           style: TextStyle(
-                            color: selected
-                                ? _orangeLight
-                                : _textMuted,
+                            color: selected ? _orangeLight : _textMuted,
                             fontSize: 9,
                             fontWeight: selected
                                 ? FontWeight.w800
