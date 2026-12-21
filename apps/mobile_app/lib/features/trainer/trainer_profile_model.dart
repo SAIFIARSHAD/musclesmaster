@@ -1,4 +1,3 @@
-
 class TrainerProfileModel {
   final String id;
   final String name;

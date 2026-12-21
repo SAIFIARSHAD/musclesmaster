@@ -1,4 +1,3 @@
-
 class DietTrainer {
   final String id;
   final String name;

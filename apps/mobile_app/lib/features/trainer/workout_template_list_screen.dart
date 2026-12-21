@@ -1,4 +1,3 @@
-
 import 'package:material_ui/material_ui.dart';
 import 'create_workout_template_screen.dart';
 
@@ -192,6 +191,21 @@ class _WorkoutTemplateListScreenState
           ),
         ],
       ),
+floatingActionButton: FloatingActionButton.extended(
+  onPressed: () {
+    Navigator.push(
+      context,
+      MaterialPageRoute(
+        builder: (_) => const CreateWorkoutTemplateScreen(),
+      ),
+    );
+  },
+  backgroundColor: const Color(0xFFFF762D),
+  foregroundColor: Colors.white,
+  icon: const Icon(Icons.add),
+  label: const Text('Create Template'),
+),
+
     );
   }
 

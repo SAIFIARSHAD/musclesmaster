@@ -1,4 +1,3 @@
-
 import '../../core/network/api_client.dart';
 import 'trainer_member_model.dart';
 

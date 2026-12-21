@@ -1,4 +1,3 @@
-
 class ExerciseProgress {
   final int dayOfWeek;
   final String exerciseId;

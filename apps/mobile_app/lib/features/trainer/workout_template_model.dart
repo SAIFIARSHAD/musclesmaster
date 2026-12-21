@@ -1,4 +1,3 @@
-
 class WorkoutTemplateExercise {
   final String id;
   final String name;
