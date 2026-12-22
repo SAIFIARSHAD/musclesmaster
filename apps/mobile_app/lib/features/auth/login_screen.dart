@@ -300,6 +300,19 @@ if (role == 'MEMBER') {
             )?.toString().toUpperCase()
           : null;
 
+
+// Save logged-in user's ID for template ownership check.
+final userId = userData is Map
+    ? (userData['_id'] ?? userData['id'])?.toString()
+    : null;
+
+if (userId == null || userId.isEmpty) {
+  await ApiClient.clearSession();
+  throw Exception('User ID missing from login response.');
+}
+
+await ApiClient.saveUserId(userId);
+
 // Save Member identity separately from User identity.
 if (userRole == 'MEMBER') {
   final memberRecordId =

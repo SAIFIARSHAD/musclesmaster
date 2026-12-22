@@ -14,6 +14,7 @@ class ApiClient {
       //'http://192.168.0.100:5000/api/';
 
   static const String accessTokenKey = 'mm_access_token';
+  static const String userIdKey = 'mm_user_id';
   static const String userNameKey = 'mm_user_name';
   static const String userRoleKey = 'mm_user_role';
   static const String memberRecordIdKey = 'mm_member_record_id';
@@ -225,6 +226,22 @@ class ApiClient {
     await _storage.delete(key: userRoleKey);
   }
 
+  // User MongoDB ID
+static Future<void> saveUserId(String id) async {
+  await _storage.write(
+    key: userIdKey,
+    value: id,
+  );
+}
+
+static Future<String?> getUserId() async {
+  return _storage.read(key: userIdKey);
+}
+
+static Future<void> clearUserId() async {
+  await _storage.delete(key: userIdKey);
+}
+
   // Member MongoDB Record ID
   static Future<void> saveMemberRecordId(String id) async {
     await _storage.write(
@@ -262,6 +279,7 @@ class ApiClient {
     await clearAccessToken();
     await clearUserName();
     await clearUserRole();
+    await clearUserId();
     await clearMemberRecordId();
     await clearMemberCode();
     await _cookieJar?.deleteAll();

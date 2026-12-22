@@ -1,6 +1,8 @@
-import 'package:material_ui/material_ui.dart';
-import 'create_workout_template_screen.dart';
 
+import 'package:material_ui/material_ui.dart';
+
+import '../../core/network/api_client.dart';
+import 'create_workout_template_screen.dart';
 import 'workout_template_model.dart';
 import 'workout_template_service.dart';
 
@@ -14,9 +16,12 @@ class WorkoutTemplateListScreen extends StatefulWidget {
 
 class _WorkoutTemplateListScreenState
     extends State<WorkoutTemplateListScreen> {
-  final TextEditingController _searchController = TextEditingController();
+  final TextEditingController _searchController =
+      TextEditingController();
 
   WorkoutTemplateListResponse? _result;
+  String? _currentUserId;
+
   bool _isLoading = true;
   bool _isLoadingMore = false;
   String? _errorMessage;
@@ -56,6 +61,8 @@ class _WorkoutTemplateListScreenState
     });
 
     try {
+      final userId = await ApiClient.getUserId();
+
       final response = await WorkoutTemplateService.getTemplates(
         search: _searchController.text.trim(),
         page: _currentPage,
@@ -65,10 +72,13 @@ class _WorkoutTemplateListScreenState
       if (!mounted) return;
 
       setState(() {
+        _currentUserId = userId;
+
         if (_currentPage == 1) {
           _result = response;
         } else {
           final existing = _result?.templates ?? [];
+
           _result = WorkoutTemplateListResponse(
             templates: [...existing, ...response.templates],
             pagination: response.pagination,
@@ -109,8 +119,18 @@ class _WorkoutTemplateListScreenState
     await _loadTemplates();
   }
 
+  bool _canEditTemplate(WorkoutTemplate template) {
+    final currentUserId = _currentUserId;
+
+    if (currentUserId == null || currentUserId.isEmpty) {
+      return false;
+    }
+
+    return template.createdBy == currentUserId;
+  }
+
   Future<void> _openDetails(WorkoutTemplate template) async {
-    await Navigator.push(
+    final result = await Navigator.push<bool>(
       context,
       MaterialPageRoute(
         builder: (_) => WorkoutTemplateDetailsScreen(
@@ -118,15 +138,62 @@ class _WorkoutTemplateListScreenState
         ),
       ),
     );
+
+    if (!mounted) return;
+
+    if (result == true) {
+      _currentPage = 1;
+      await _loadTemplates(refresh: true);
+    }
+  }
+
+  Future<void> _openCreateTemplate() async {
+    final result = await Navigator.push<bool>(
+      context,
+      MaterialPageRoute(
+        builder: (_) => const CreateWorkoutTemplateScreen(),
+      ),
+    );
+
+    if (!mounted) return;
+
+    if (result == true) {
+      _currentPage = 1;
+      await _loadTemplates(refresh: true);
+    }
+  }
+
+  Future<void> _openEditTemplate(
+    WorkoutTemplate template,
+  ) async {
+    if (!_canEditTemplate(template)) return;
+
+    final result = await Navigator.push<bool>(
+      context,
+      MaterialPageRoute(
+        builder: (_) => CreateWorkoutTemplateScreen(
+          template: template,
+        ),
+      ),
+    );
+
+    if (!mounted) return;
+
+    if (result == true) {
+      _currentPage = 1;
+      await _loadTemplates(refresh: true);
+    }
   }
 
   String _creatorLabel(WorkoutTemplate template) {
     if (template.isCreatedByBranchAdmin) {
       return 'Branch Admin Template';
     }
+
     if (template.isCreatedByTrainer) {
       return 'Trainer Template';
     }
+
     return 'Workout Template';
   }
 
@@ -161,22 +228,32 @@ class _WorkoutTemplateListScreenState
                   color: _mutedColor,
                 ),
                 suffixIcon: IconButton(
-                  icon: const Icon(Icons.arrow_forward, color: _accentColor),
-                  onPressed: () => _searchTemplates(_searchController.text),
+                  icon: const Icon(
+                    Icons.arrow_forward,
+                    color: _accentColor,
+                  ),
+                  onPressed: () =>
+                      _searchTemplates(_searchController.text),
                 ),
                 filled: true,
                 fillColor: _cardColor,
                 border: OutlineInputBorder(
                   borderRadius: BorderRadius.circular(14),
-                  borderSide: const BorderSide(color: _borderColor),
+                  borderSide: const BorderSide(
+                    color: _borderColor,
+                  ),
                 ),
                 enabledBorder: OutlineInputBorder(
                   borderRadius: BorderRadius.circular(14),
-                  borderSide: const BorderSide(color: _borderColor),
+                  borderSide: const BorderSide(
+                    color: _borderColor,
+                  ),
                 ),
                 focusedBorder: OutlineInputBorder(
                   borderRadius: BorderRadius.circular(14),
-                  borderSide: const BorderSide(color: _accentColor),
+                  borderSide: const BorderSide(
+                    color: _accentColor,
+                  ),
                 ),
               ),
               onChanged: (value) {
@@ -191,28 +268,28 @@ class _WorkoutTemplateListScreenState
           ),
         ],
       ),
-floatingActionButton: FloatingActionButton.extended(
-  onPressed: () {
-    Navigator.push(
-      context,
-      MaterialPageRoute(
-        builder: (_) => const CreateWorkoutTemplateScreen(),
+      floatingActionButton: FloatingActionButton.extended(
+        heroTag: 'createWorkoutTemplateFab',
+        onPressed: _openCreateTemplate,
+        backgroundColor: _accentColor,
+        foregroundColor: Colors.white,
+        icon: const Icon(Icons.add),
+        label: const Text(
+          'Create Template',
+          style: TextStyle(fontWeight: FontWeight.bold),
+        ),
       ),
-    );
-  },
-  backgroundColor: const Color(0xFFFF762D),
-  foregroundColor: Colors.white,
-  icon: const Icon(Icons.add),
-  label: const Text('Create Template'),
-),
-
+      floatingActionButtonLocation:
+          FloatingActionButtonLocation.endFloat,
     );
   }
 
   Widget _buildContent(List<WorkoutTemplate> templates) {
     if (_isLoading) {
       return const Center(
-        child: CircularProgressIndicator(color: _accentColor),
+        child: CircularProgressIndicator(
+          color: _accentColor,
+        ),
       );
     }
 
@@ -227,12 +304,19 @@ floatingActionButton: FloatingActionButton.extended(
           physics: const AlwaysScrollableScrollPhysics(),
           children: const [
             SizedBox(height: 120),
-            Icon(Icons.fitness_center, size: 55, color: _mutedColor),
+            Icon(
+              Icons.fitness_center,
+              size: 55,
+              color: _mutedColor,
+            ),
             SizedBox(height: 16),
             Center(
               child: Text(
                 'No workout templates available',
-                style: TextStyle(color: Colors.white, fontSize: 16),
+                style: TextStyle(
+                  color: Colors.white,
+                  fontSize: 16,
+                ),
               ),
             ),
             SizedBox(height: 8),
@@ -256,6 +340,7 @@ floatingActionButton: FloatingActionButton.extended(
         itemBuilder: (context, index) {
           if (index == templates.length) {
             final pagination = _result?.pagination;
+
             final hasMore = pagination != null &&
                 _currentPage < pagination.totalPages;
 
@@ -318,6 +403,16 @@ floatingActionButton: FloatingActionButton.extended(
                       ),
                     ),
                   ),
+                  if (_canEditTemplate(template))
+                    IconButton(
+                      tooltip: 'Edit Template',
+                      icon: const Icon(
+                        Icons.edit_outlined,
+                        color: _accentColor,
+                      ),
+                      onPressed: () =>
+                          _openEditTemplate(template),
+                    ),
                   const Icon(
                     Icons.arrow_forward_ios,
                     color: _mutedColor,
@@ -396,7 +491,10 @@ floatingActionButton: FloatingActionButton.extended(
 
   Widget _infoChip(IconData icon, String label) {
     return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 7),
+      padding: const EdgeInsets.symmetric(
+        horizontal: 10,
+        vertical: 7,
+      ),
       decoration: BoxDecoration(
         color: const Color(0xFF1A3045),
         borderRadius: BorderRadius.circular(8),
@@ -404,11 +502,18 @@ floatingActionButton: FloatingActionButton.extended(
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
-          Icon(icon, size: 14, color: _accentColor),
+          Icon(
+            icon,
+            size: 14,
+            color: _accentColor,
+          ),
           const SizedBox(width: 6),
           Text(
             label,
-            style: const TextStyle(color: Colors.white, fontSize: 12),
+            style: const TextStyle(
+              color: Colors.white,
+              fontSize: 12,
+            ),
           ),
         ],
       ),
@@ -465,6 +570,8 @@ class WorkoutTemplateDetailsScreen extends StatefulWidget {
 class _WorkoutTemplateDetailsScreenState
     extends State<WorkoutTemplateDetailsScreen> {
   WorkoutTemplate? _template;
+  String? _currentUserId;
+
   bool _isLoading = true;
   String? _errorMessage;
 
@@ -480,6 +587,17 @@ class _WorkoutTemplateDetailsScreenState
     _loadDetails();
   }
 
+  bool get _canEdit {
+    final userId = _currentUserId;
+    final template = _template;
+
+    if (userId == null || userId.isEmpty || template == null) {
+      return false;
+    }
+
+    return template.createdBy == userId;
+  }
+
   Future<void> _loadDetails() async {
     setState(() {
       _isLoading = true;
@@ -487,13 +605,17 @@ class _WorkoutTemplateDetailsScreenState
     });
 
     try {
-      final result = await WorkoutTemplateService.getTemplateById(
+      final userId = await ApiClient.getUserId();
+
+      final result =
+          await WorkoutTemplateService.getTemplateById(
         widget.templateId,
       );
 
       if (!mounted) return;
 
       setState(() {
+        _currentUserId = userId;
         _template = result;
       });
     } catch (error) {
@@ -511,6 +633,27 @@ class _WorkoutTemplateDetailsScreenState
     }
   }
 
+  Future<void> _editTemplate() async {
+    final template = _template;
+
+    if (template == null || !_canEdit) return;
+
+    final result = await Navigator.push<bool>(
+      context,
+      MaterialPageRoute(
+        builder: (_) => CreateWorkoutTemplateScreen(
+          template: template,
+        ),
+      ),
+    );
+
+    if (!mounted) return;
+
+    if (result == true) {
+      await _loadDetails();
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
@@ -520,10 +663,23 @@ class _WorkoutTemplateDetailsScreenState
         foregroundColor: Colors.white,
         elevation: 0,
         title: const Text('Template Details'),
+        actions: [
+          if (_canEdit)
+            IconButton(
+              tooltip: 'Edit Template',
+              onPressed: _editTemplate,
+              icon: const Icon(
+                Icons.edit_outlined,
+                color: _accentColor,
+              ),
+            ),
+        ],
       ),
       body: _isLoading
           ? const Center(
-              child: CircularProgressIndicator(color: _accentColor),
+              child: CircularProgressIndicator(
+                color: _accentColor,
+              ),
             )
           : _errorMessage != null
               ? _buildError()
@@ -664,7 +820,10 @@ class _WorkoutTemplateDetailsScreenState
     );
   }
 
-  Widget _buildExercise(WorkoutTemplateExercise exercise, int index) {
+  Widget _buildExercise(
+    WorkoutTemplateExercise exercise,
+    int index,
+  ) {
     return Container(
       margin: const EdgeInsets.only(bottom: 10),
       padding: const EdgeInsets.all(12),

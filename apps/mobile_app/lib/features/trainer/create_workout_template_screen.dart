@@ -2,6 +2,8 @@ import 'package:material_ui/material_ui.dart';
 
 import 'exercise_model.dart';
 import 'exercise_service.dart';
+import 'workout_template_model.dart';
+import 'workout_template_service.dart';
 
 /// Exercise selected from the library with its workout configuration.
 class ConfiguredExercise {
@@ -19,7 +21,12 @@ class ConfiguredExercise {
 }
 
 class CreateWorkoutTemplateScreen extends StatefulWidget {
-  const CreateWorkoutTemplateScreen({super.key});
+  final WorkoutTemplate? template;
+
+  const CreateWorkoutTemplateScreen({
+    super.key,
+    this.template,
+  });
 
   @override
   State<CreateWorkoutTemplateScreen> createState() =>
@@ -50,7 +57,6 @@ class _CreateWorkoutTemplateScreenState
 
   final List<bool> _isRestDay = List.generate(7, (_) => false);
 
-  /// Each day maintains its own exercise configurations.
   final Map<int, List<ConfiguredExercise>> _selectedExercises = {
     for (int i = 1; i <= 7; i++) i: [],
   };
@@ -58,6 +64,8 @@ class _CreateWorkoutTemplateScreenState
   int _selectedDay = 1;
 
   bool _isLibraryLoading = false;
+  bool _isSaving = false;
+
   String? _libraryError;
 
   List<Exercise> _availableExercises = [];
@@ -86,6 +94,12 @@ class _CreateWorkoutTemplateScreenState
   @override
   void initState() {
     super.initState();
+
+    if (widget.template != null) {
+      _nameController.text = widget.template!.name;
+      _descriptionController.text = widget.template!.description ?? '';
+    }
+
     _loadExercises();
   }
 
@@ -96,6 +110,10 @@ class _CreateWorkoutTemplateScreenState
     _exerciseSearchController.dispose();
     super.dispose();
   }
+
+  // ---------------------------------------------------------------------------
+  // Exercise Library
+  // ---------------------------------------------------------------------------
 
   Future<void> _loadExercises() async {
     setState(() {
@@ -115,12 +133,22 @@ class _CreateWorkoutTemplateScreenState
         _availableExercises = response.exercises;
         _applyExerciseFilters();
       });
+
+      if (widget.template != null) {
+        _populateTemplateForEditing(widget.template!);
+      }
     } catch (error) {
       if (!mounted) return;
 
       setState(() {
         _libraryError = error.toString();
       });
+
+      // Editing must remain possible from the template's saved exercise
+      // snapshots even when the Exercise Library request fails.
+      if (widget.template != null) {
+        _populateTemplateForEditing(widget.template!);
+      }
     } finally {
       if (mounted) {
         setState(() {
@@ -128,6 +156,62 @@ class _CreateWorkoutTemplateScreenState
         });
       }
     }
+  }
+
+  /// Restores a saved template into the editor without dropping exercises
+  /// that may no longer exist in the active Exercise Library.
+  void _populateTemplateForEditing(WorkoutTemplate template) {
+    for (int day = 1; day <= 7; day++) {
+      _isRestDay[day - 1] = false;
+      _selectedExercises[day] = [];
+    }
+
+    for (final savedDay in template.days) {
+      final dayNumber = savedDay.dayOfWeek;
+      if (dayNumber < 1 || dayNumber > 7) continue;
+
+      _isRestDay[dayNumber - 1] = savedDay.isRestDay;
+      if (savedDay.isRestDay) continue;
+
+      for (int index = 0; index < savedDay.exercises.length; index++) {
+        final savedExercise = savedDay.exercises[index];
+        final normalizedName = savedExercise.name.trim().toLowerCase();
+
+        final matches = _availableExercises.where(
+          (exercise) => exercise.name.trim().toLowerCase() == normalizedName,
+        );
+
+        final Exercise exercise;
+        if (matches.isNotEmpty) {
+          exercise = matches.first;
+        } else {
+          // Keep the stored snapshot editable even if its library entry
+          // was deleted, deactivated, or is no longer visible to this user.
+          exercise = Exercise(
+            id: 'template_snapshot_${dayNumber}_$index',
+            name: savedExercise.name,
+            description: savedExercise.description,
+            category: 'Saved Exercise',
+            muscleGroup: const [],
+            equipment: const [],
+            instructions: savedExercise.instructions,
+            scope: 'BRANCH',
+            isActive: false,
+          );
+        }
+
+        _selectedExercises[dayNumber]!.add(
+          ConfiguredExercise(
+            exercise: exercise,
+            sets: savedExercise.sets,
+            reps: int.tryParse(savedExercise.reps) ?? 12,
+            restSeconds: savedExercise.restSeconds,
+          ),
+        );
+      }
+    }
+
+    if (mounted) setState(() {});
   }
 
   void _applyExerciseFilters() {
@@ -147,6 +231,10 @@ class _CreateWorkoutTemplateScreenState
       return matchesSearch && matchesCategory;
     }).toList();
   }
+
+  // ---------------------------------------------------------------------------
+  // Weekly Schedule
+  // ---------------------------------------------------------------------------
 
   void _changeDay(int day) {
     setState(() {
@@ -198,21 +286,20 @@ class _CreateWorkoutTemplateScreenState
     });
   }
 
-  /// Reorders exercises within the selected day.
+  /// New ReorderableListView.onReorderItem API adjusts newIndex automatically.
   void _reorderExercises(int oldIndex, int newIndex) {
     setState(() {
       final exercises = _selectedExercises[_selectedDay]!;
-
-      if (newIndex > oldIndex) {
-        newIndex -= 1;
-      }
 
       final item = exercises.removeAt(oldIndex);
       exercises.insert(newIndex, item);
     });
   }
 
-  /// Validates all exercise configuration values.
+  // ---------------------------------------------------------------------------
+  // Validation and API Integration
+  // ---------------------------------------------------------------------------
+
   bool _validateExerciseConfigurations() {
     for (int day = 1; day <= 7; day++) {
       if (_isRestDay[day - 1]) continue;
@@ -246,7 +333,9 @@ class _CreateWorkoutTemplateScreenState
     return true;
   }
 
-  void _validateAndContinue() {
+  Future<void> _validateAndContinue() async {
+    if (_isSaving) return;
+
     final name = _nameController.text.trim();
 
     if (name.isEmpty) {
@@ -263,12 +352,78 @@ class _CreateWorkoutTemplateScreenState
       return;
     }
 
-    _showMessage(
-      'Workout configuration completed successfully. Ready for next step.',
-    );
+    // Prepare all seven days for backend.
+    final days = <Map<String, dynamic>>[];
 
-    // Day 5: Member assignment.
-    // Day 6: Backend API integration and saving.
+    for (int day = 1; day <= 7; day++) {
+      final isRestDay = _isRestDay[day - 1];
+      final exercises = _selectedExercises[day] ?? [];
+
+      days.add({
+        'dayOfWeek': day,
+        'title': _dayNames[day - 1],
+        'isRestDay': isRestDay,
+        'exercises': isRestDay
+            ? <Map<String, dynamic>>[]
+            : exercises.map((item) {
+                return {
+                  'name': item.exercise.name,
+                  'description': item.exercise.description,
+                  'sets': item.sets,
+                  'reps': item.reps.toString(),
+                  'restSeconds': item.restSeconds,
+                  'instructions': item.exercise.instructions,
+                };
+              }).toList(),
+      });
+    }
+
+    setState(() {
+      _isSaving = true;
+    });
+
+    try {
+      if (widget.template != null) {
+        await WorkoutTemplateService.updateTemplate(
+          templateId: widget.template!.id,
+          name: name,
+          description: _descriptionController.text.trim(),
+          days: days,
+        );
+      } else {
+        await WorkoutTemplateService.createTemplate(
+          name: name,
+          description: _descriptionController.text.trim(),
+          days: days,
+        );
+      }
+
+      if (!mounted) return;
+
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(
+            widget.template != null
+                ? 'Workout template updated successfully.'
+                : 'Workout template created successfully.',
+          ),
+          backgroundColor: Colors.green,
+          behavior: SnackBarBehavior.floating,
+        ),
+      );
+
+      Navigator.pop(context, true);
+    } catch (error) {
+      if (!mounted) return;
+
+      _showMessage(error.toString());
+    } finally {
+      if (mounted) {
+        setState(() {
+          _isSaving = false;
+        });
+      }
+    }
   }
 
   void _showMessage(String message) {
@@ -281,6 +436,10 @@ class _CreateWorkoutTemplateScreenState
     );
   }
 
+  // ---------------------------------------------------------------------------
+  // Main UI
+  // ---------------------------------------------------------------------------
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
@@ -289,9 +448,11 @@ class _CreateWorkoutTemplateScreenState
         backgroundColor: _background,
         foregroundColor: Colors.white,
         elevation: 0,
-        title: const Text(
-          'Create Workout Template',
-          style: TextStyle(fontWeight: FontWeight.bold),
+        title: Text(
+          widget.template != null
+              ? 'Edit Workout Template'
+              : 'Create Workout Template',
+          style: const TextStyle(fontWeight: FontWeight.bold),
         ),
       ),
       body: SingleChildScrollView(
@@ -312,6 +473,10 @@ class _CreateWorkoutTemplateScreenState
       ),
     );
   }
+
+  // ---------------------------------------------------------------------------
+  // Workout Details
+  // ---------------------------------------------------------------------------
 
   Widget _buildBasicDetails() {
     return _sectionCard(
@@ -335,6 +500,10 @@ class _CreateWorkoutTemplateScreenState
       ),
     );
   }
+
+  // ---------------------------------------------------------------------------
+  // Weekly Schedule UI
+  // ---------------------------------------------------------------------------
 
   Widget _buildScheduleSection() {
     return _sectionCard(
@@ -421,6 +590,10 @@ class _CreateWorkoutTemplateScreenState
     );
   }
 
+  // ---------------------------------------------------------------------------
+  // Exercise Section
+  // ---------------------------------------------------------------------------
+
   Widget _buildExerciseSection() {
     final selected = _selectedExercises[_selectedDay] ?? [];
 
@@ -472,15 +645,13 @@ class _CreateWorkoutTemplateScreenState
       physics: const NeverScrollableScrollPhysics(),
       buildDefaultDragHandles: false,
       itemCount: exercises.length,
-      onReorder: _reorderExercises,
+      onReorderItem: _reorderExercises,
       itemBuilder: (context, index) {
         final item = exercises[index];
         final exercise = item.exercise;
 
         return Container(
-          key: ValueKey(
-            '$_selectedDay-${exercise.id}',
-          ),
+          key: ValueKey('$_selectedDay-${exercise.id}'),
           margin: const EdgeInsets.only(bottom: 12),
           padding: const EdgeInsets.all(12),
           decoration: BoxDecoration(
@@ -604,7 +775,7 @@ class _CreateWorkoutTemplateScreenState
         ),
         const SizedBox(height: 6),
         TextFormField(
-          key: ValueKey('$label-$initialValue-${_selectedDay}'),
+          key: ValueKey('$label-$initialValue-$_selectedDay'),
           initialValue: initialValue.toString(),
           keyboardType: TextInputType.number,
           style: const TextStyle(
@@ -644,6 +815,10 @@ class _CreateWorkoutTemplateScreenState
       ],
     );
   }
+
+  // ---------------------------------------------------------------------------
+  // Exercise Picker
+  // ---------------------------------------------------------------------------
 
   Future<void> _openExercisePicker() async {
     if (_isRestDay[_selectedDay - 1]) return;
@@ -873,26 +1048,47 @@ class _CreateWorkoutTemplateScreenState
     );
   }
 
+  // ---------------------------------------------------------------------------
+  // Continue / Save Button
+  // ---------------------------------------------------------------------------
+
   Widget _buildContinueButton() {
     return SizedBox(
       width: double.infinity,
       child: ElevatedButton(
-        onPressed: _validateAndContinue,
+        onPressed: _isSaving ? null : _validateAndContinue,
         style: ElevatedButton.styleFrom(
           backgroundColor: _accentColor,
           foregroundColor: Colors.white,
+          disabledBackgroundColor:
+              _accentColor.withValues(alpha: 0.5),
           padding: const EdgeInsets.symmetric(vertical: 16),
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(13),
           ),
         ),
-        child: const Text(
-          'Continue to Member Assignment',
-          style: TextStyle(fontWeight: FontWeight.bold),
-        ),
+        child: _isSaving
+            ? const SizedBox(
+                height: 20,
+                width: 20,
+                child: CircularProgressIndicator(
+                  color: Colors.white,
+                  strokeWidth: 2,
+                ),
+              )
+            : Text(
+                widget.template != null
+                    ? 'Save Changes'
+                    : 'Continue to Member Assignment',
+                style: const TextStyle(fontWeight: FontWeight.bold),
+              ),
       ),
     );
   }
+
+  // ---------------------------------------------------------------------------
+  // Reusable UI Components
+  // ---------------------------------------------------------------------------
 
   Widget _sectionCard({
     required String title,
