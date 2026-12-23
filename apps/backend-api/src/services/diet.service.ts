@@ -429,7 +429,8 @@ export async function getMemberDietPlans(
 }
 
 /**
- * Get a particular diet plan by ID.
+ * Get a particular diet plan by ID,
+ * including all active members assigned to its group.
  */
 export async function getDietPlanById(
   planId: string,
@@ -444,7 +445,25 @@ export async function getDietPlanById(
 
   await plan.populate('trainerId', 'name email mobile');
 
-  return plan;
+  // Fetch all active assignments belonging to this group.
+  const assignedPlans = plan.assignmentGroupId
+    ? await DietPlan.find({
+        assignmentGroupId: plan.assignmentGroupId,
+        status: DietPlanStatus.ACTIVE,
+      }).populate(
+        'memberId',
+        'firstName lastName memberId email mobile',
+      )
+    : [plan];
+
+  const assignedMembers = assignedPlans
+    .map((assignedPlan) => assignedPlan.memberId)
+    .filter((member) => member != null);
+
+  return {
+    ...plan.toObject(),
+    assignedMembers,
+  };
 }
 
 /**
