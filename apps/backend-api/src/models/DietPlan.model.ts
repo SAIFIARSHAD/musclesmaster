@@ -47,6 +47,7 @@ export interface IDietPlan extends Document {
   memberId: mongoose.Types.ObjectId;
   trainerId: mongoose.Types.ObjectId;
   branchId: mongoose.Types.ObjectId;
+  assignmentGroupId?: string;
 
   name: string;
   description?: string;
@@ -186,6 +187,12 @@ const dietPlanSchema = new Schema<IDietPlan>(
       required: true,
       index: true,
     },
+      assignmentGroupId: {
+        type: String,
+        trim: true,
+        index: true,
+      },
+
     name: {
       type: String,
       required: true,
@@ -243,6 +250,11 @@ dietPlanSchema.index({
 dietPlanSchema.index({
   trainerId: 1,
   branchId: 1,
+});
+
+dietPlanSchema.index({
+  assignmentGroupId: 1,
+  status: 1,
 });
 
 export const DietPlan = mongoose.model<IDietPlan>(

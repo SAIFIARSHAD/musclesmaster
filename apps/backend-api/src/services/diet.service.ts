@@ -23,7 +23,10 @@ export type CreateDietDayInput = Omit<IDietDay, 'nutritionSummary'> & {
 };
 
 export interface CreateDietPlanInput {
-  memberId: string;
+  // Backward compatibility for existing single-member clients.
+  memberId?: string;
+  memberIds?: string[];
+
   name: string;
   description?: string;
   startDate: string | Date;
@@ -33,6 +36,10 @@ export interface CreateDietPlanInput {
 }
 
 export interface UpdateDietPlanInput {
+  // When provided, this is the final list of members
+  // who should remain assigned to this plan group.
+  memberIds?: string[];
+
   name?: string;
   description?: string;
   startDate?: string | Date;
@@ -85,10 +92,6 @@ const emptyNutrition = (): IDietNutrition => ({
   fat: 0,
 });
 
-/**
- * Calculate daily nutrition from all food items.
- * Client-provided nutritionSummary is never trusted.
- */
 function calculateDayNutrition(
   day: CreateDietDayInput,
 ): IDietNutrition {
@@ -111,9 +114,6 @@ function calculateDayNutrition(
   };
 }
 
-/**
- * Prepare diet days with server-calculated nutrition summaries.
- */
 function prepareDietDays(
   days: CreateDietDayInput[],
 ): IDietDay[] {
@@ -143,7 +143,10 @@ async function getAuthorizedMember(
   }
 
   if (member.status !== MemberStatus.ACTIVE) {
-    return fail('Diet plans can only be assigned to active members', 400);
+    return fail(
+      'Diet plans can only be assigned to active members',
+      400,
+    );
   }
 
   if (actor.role === UserRole.SUPER_ADMIN) {
@@ -161,7 +164,10 @@ async function getAuthorizedMember(
     const branchId = requireBranchId(actor.branchId);
 
     if (String(member.branchId) !== branchId) {
-      return fail('You cannot access members from another branch', 403);
+      return fail(
+        'You cannot access members from another branch',
+        403,
+      );
     }
 
     if (String(member.trainerId) !== actor.userId) {
@@ -225,7 +231,10 @@ async function getAuthorizedDietPlan(
     const branchId = requireBranchId(actor.branchId);
 
     if (String(plan.branchId) !== branchId) {
-      return fail('You cannot access this branch diet plan', 403);
+      return fail(
+        'You cannot access this branch diet plan',
+        403,
+      );
     }
   } else if (actor.role === UserRole.TRAINER) {
     const branchId = requireBranchId(actor.branchId);
@@ -247,17 +256,64 @@ async function getAuthorizedDietPlan(
   return plan;
 }
 
+function getRequestedMemberIds(
+  data: CreateDietPlanInput,
+): string[] {
+  const ids = data.memberIds?.length
+    ? data.memberIds
+    : data.memberId
+      ? [data.memberId]
+      : [];
+
+  if (ids.length === 0) {
+    return fail('At least one member ID is required', 400);
+  }
+
+  const uniqueIds = [...new Set(ids.map((id) => String(id)))];
+
+  if (uniqueIds.length !== ids.length) {
+    return fail('Duplicate member IDs are not allowed', 400);
+  }
+
+  return uniqueIds;
+}
+
+function getPlanPayload(data: {
+  name: string;
+  description?: string;
+  startDate: Date;
+  endDate?: Date;
+  targetNutrition?: IDietNutrition;
+  days: CreateDietDayInput[];
+}) {
+  return {
+    name: data.name.trim(),
+    description: data.description?.trim(),
+    startDate: data.startDate,
+    endDate: data.endDate,
+    targetNutrition: data.targetNutrition ?? emptyNutrition(),
+    days: prepareDietDays(data.days),
+  };
+}
+
 /**
- * Create and assign a diet plan.
- *
- * Trainer and branch are derived from the member record.
- * Previous active diet plans are deactivated.
+ * Create one plan document per member.
+ * All created documents share one assignmentGroupId.
  */
 export async function createDietPlan(
   data: CreateDietPlanInput,
   actor: DietActor,
 ) {
-  const member = await getAuthorizedMember(data.memberId, actor);
+  const memberIds = getRequestedMemberIds(data);
+
+  const members: Array<
+  Awaited<ReturnType<typeof getAuthorizedMember>>
+> = [];
+
+  for (const memberId of memberIds) {
+    const member = await getAuthorizedMember(memberId, actor);
+    members.push(member);
+  }
 
   const startDate = new Date(data.startDate);
   const endDate = data.endDate
@@ -266,48 +322,54 @@ export async function createDietPlan(
 
   validateDateRange(startDate, endDate);
 
+  const groupId = new mongoose.Types.ObjectId().toString();
+
+  const payload = getPlanPayload({
+    ...data,
+    startDate,
+    endDate,
+  });
+
   const session = await mongoose.startSession();
 
   try {
-    let createdPlan: unknown = null;
+    const createdPlans: unknown[] = [];
 
     await session.withTransaction(async () => {
-      await DietPlan.updateMany(
-        {
-          memberId: member._id,
-          status: DietPlanStatus.ACTIVE,
-        },
-        {
-          $set: {
-            status: DietPlanStatus.INACTIVE,
+      for (const member of members) {
+        await DietPlan.updateMany(
+          {
+            memberId: member._id,
+            status: DietPlanStatus.ACTIVE,
           },
-        },
-        { session },
-      );
+          {
+            $set: {
+              status: DietPlanStatus.INACTIVE,
+            },
+          },
+          { session },
+        );
 
-      const plan = new DietPlan({
-        memberId: member._id,
-        trainerId: member.trainerId,
-        branchId: member.branchId,
-        name: data.name.trim(),
-        description: data.description?.trim(),
-        startDate,
-        endDate,
-        targetNutrition: data.targetNutrition ?? emptyNutrition(),
-        days: prepareDietDays(data.days),
-        status: DietPlanStatus.ACTIVE,
-      });
+        const plan = new DietPlan({
+          memberId: member._id,
+          trainerId: member.trainerId,
+          branchId: member.branchId,
+          assignmentGroupId: groupId,
+          ...payload,
+          status: DietPlanStatus.ACTIVE,
+        });
 
-      await plan.save({ session });
+        await plan.save({ session });
 
-      createdPlan = plan.toObject();
+        createdPlans.push(plan.toObject());
+      }
     });
 
-    if (!createdPlan) {
-      throw new Error('Diet plan could not be created');
-    }
-
-    return createdPlan;
+    return {
+      assignmentGroupId: groupId,
+      assignedCount: createdPlans.length,
+      plans: createdPlans,
+    };
   } finally {
     await session.endSession();
   }
@@ -318,7 +380,10 @@ export async function createDietPlan(
  */
 export async function getMyDietPlan(actor: DietActor) {
   if (actor.role !== UserRole.MEMBER) {
-    return fail('Only members can access this endpoint', 403);
+    return fail(
+      'Only members can access this endpoint',
+      403,
+    );
   }
 
   const member = await Member.findOne({
@@ -352,13 +417,15 @@ export async function getMemberDietPlans(
 ) {
   await getAuthorizedMember(memberId, actor);
 
-  const plans = await DietPlan.find({
+  return DietPlan.find({
     memberId: new mongoose.Types.ObjectId(memberId),
   })
     .sort({ startDate: -1, createdAt: -1 })
+    .populate(
+      'memberId',
+      'firstName lastName memberId email mobile',
+    )
     .populate('trainerId', 'name email mobile');
-
-  return plans;
 }
 
 /**
@@ -370,64 +437,265 @@ export async function getDietPlanById(
 ) {
   const plan = await getAuthorizedDietPlan(planId, actor);
 
+  await plan.populate(
+    'memberId',
+    'firstName lastName memberId email mobile',
+  );
+
   await plan.populate('trainerId', 'name email mobile');
 
   return plan;
 }
 
 /**
- * Update an existing diet plan.
+ * Update diet content for every active plan in a group.
+ *
+ * If memberIds is supplied, it represents the final desired
+ * membership of the group. Members omitted from the list are
+ * deactivated; new members receive a new plan document.
  */
 export async function updateDietPlan(
   planId: string,
   data: UpdateDietPlanInput,
   actor: DietActor,
 ) {
-  const plan = await getAuthorizedDietPlan(planId, actor);
+  const selectedPlan = await getAuthorizedDietPlan(
+    planId,
+    actor,
+  );
 
-  if (plan.status === DietPlanStatus.COMPLETED) {
-    return fail('Completed diet plans cannot be updated', 400);
+  if (selectedPlan.status === DietPlanStatus.COMPLETED) {
+    return fail(
+      'Completed diet plans cannot be updated',
+      400,
+    );
+  }
+
+  const groupId =
+    selectedPlan.assignmentGroupId ||
+    new mongoose.Types.ObjectId().toString();
+
+  const groupPlans = selectedPlan.assignmentGroupId
+    ? await DietPlan.find({
+        assignmentGroupId: selectedPlan.assignmentGroupId,
+      })
+    : [selectedPlan];
+
+  // Verify access to every plan in the group.
+  for (const groupPlan of groupPlans) {
+    await getAuthorizedDietPlan(
+      String(groupPlan._id),
+      actor,
+    );
+  }
+
+  const currentActivePlans = groupPlans.filter(
+    (plan) => plan.status === DietPlanStatus.ACTIVE,
+  );
+
+  if (currentActivePlans.length === 0) {
+    return fail(
+      'This diet plan group has no active assignments',
+      400,
+    );
   }
 
   const startDate =
     data.startDate !== undefined
       ? new Date(data.startDate)
-      : plan.startDate;
+      : selectedPlan.startDate;
 
   const endDate =
     data.endDate !== undefined
       ? new Date(data.endDate)
-      : plan.endDate;
+      : selectedPlan.endDate;
 
   validateDateRange(startDate, endDate);
 
-  if (data.name !== undefined) {
-    plan.name = data.name.trim();
+  const desiredMemberIds = data.memberIds !== undefined
+    ? [...new Set(data.memberIds.map(String))]
+    : currentActivePlans.map(
+        (plan) => String(plan.memberId),
+      );
+
+  if (desiredMemberIds.length === 0) {
+    return fail(
+      'A diet plan must have at least one assigned member',
+      400,
+    );
   }
 
-  if (data.description !== undefined) {
-    plan.description = data.description.trim();
+  if (desiredMemberIds.length !== (data.memberIds ?? desiredMemberIds).length) {
+    return fail(
+      'Duplicate member IDs are not allowed',
+      400,
+    );
   }
 
-  if (data.startDate !== undefined) {
-    plan.startDate = startDate;
+  const desiredMembers: Array<
+  Awaited<ReturnType<typeof getAuthorizedMember>>
+> = [];
+
+  for (const memberId of desiredMemberIds) {
+    desiredMembers.push(
+      await getAuthorizedMember(memberId, actor),
+    );
   }
 
-  if (data.endDate !== undefined) {
-    plan.endDate = endDate;
+  const payload = {
+    name: data.name?.trim() ?? selectedPlan.name,
+    description:
+      data.description !== undefined
+        ? data.description.trim()
+        : selectedPlan.description,
+    startDate,
+    endDate,
+    targetNutrition:
+      data.targetNutrition ?? selectedPlan.targetNutrition,
+    days:
+      data.days !== undefined
+        ? prepareDietDays(data.days)
+        : selectedPlan.days,
+  };
+
+  const session = await mongoose.startSession();
+
+  try {
+    let updatedCount = 0;
+    let addedCount = 0;
+    let removedCount = 0;
+
+    await session.withTransaction(async () => {
+      // Attach a group ID to older single-member plans.
+      if (!selectedPlan.assignmentGroupId) {
+        selectedPlan.assignmentGroupId = groupId;
+        await selectedPlan.save({ session });
+      }
+
+      const desiredSet = new Set(desiredMemberIds);
+
+      // Deactivate assignments which were removed.
+      for (const existingPlan of groupPlans) {
+        const existingMemberId = String(existingPlan.memberId);
+
+        if (
+          existingPlan.status === DietPlanStatus.ACTIVE &&
+          !desiredSet.has(existingMemberId)
+        ) {
+          existingPlan.status = DietPlanStatus.INACTIVE;
+          await existingPlan.save({ session });
+          removedCount++;
+        }
+      }
+
+      const existingByMember = new Map(
+        groupPlans.map((plan) => [
+          String(plan.memberId),
+          plan,
+        ]),
+      );
+
+      // Update existing assignments or create new ones.
+      for (const member of desiredMembers) {
+        const memberId = String(member._id);
+        const existingPlan = existingByMember.get(memberId);
+
+        if (existingPlan) {
+          if (
+            existingPlan.status === DietPlanStatus.COMPLETED
+          ) {
+            return fail(
+              'A completed member diet plan cannot be reactivated',
+              400,
+            );
+          }
+
+          const wasInactive =
+            existingPlan.status !== DietPlanStatus.ACTIVE;
+
+          if (wasInactive) {
+            await DietPlan.updateMany(
+              {
+                memberId: member._id,
+                status: DietPlanStatus.ACTIVE,
+                _id: { $ne: existingPlan._id },
+              },
+              {
+                $set: {
+                  status: DietPlanStatus.INACTIVE,
+                },
+              },
+              { session },
+            );
+
+            addedCount++;
+          }
+
+          existingPlan.name = payload.name;
+          existingPlan.description = payload.description;
+          existingPlan.startDate = payload.startDate;
+          existingPlan.endDate = payload.endDate;
+          existingPlan.set(
+            'targetNutrition',
+            payload.targetNutrition,
+          );
+          existingPlan.set('days', payload.days);
+          existingPlan.status = DietPlanStatus.ACTIVE;
+          existingPlan.assignmentGroupId = groupId;
+
+          await existingPlan.save({ session });
+          updatedCount++;
+        } else {
+          // Deactivate any previous active plan for this member.
+          await DietPlan.updateMany(
+            {
+              memberId: member._id,
+              status: DietPlanStatus.ACTIVE,
+            },
+            {
+              $set: {
+                status: DietPlanStatus.INACTIVE,
+              },
+            },
+            { session },
+          );
+
+          const newPlan = new DietPlan({
+            memberId: member._id,
+            trainerId: member.trainerId,
+            branchId: member.branchId,
+            assignmentGroupId: groupId,
+            ...payload,
+            status: DietPlanStatus.ACTIVE,
+          });
+
+          await newPlan.save({ session });
+          addedCount++;
+        }
+      }
+    });
+
+    const updatedPlans = await DietPlan.find({
+      assignmentGroupId: groupId,
+      status: DietPlanStatus.ACTIVE,
+    })
+      .populate(
+        'memberId',
+        'firstName lastName memberId email mobile',
+      )
+      .populate('trainerId', 'name email mobile');
+
+    return {
+      assignmentGroupId: groupId,
+      updatedCount,
+      addedCount,
+      removedCount,
+      assignedCount: updatedPlans.length,
+      plans: updatedPlans,
+    };
+  } finally {
+    await session.endSession();
   }
-
-  if (data.targetNutrition !== undefined) {
-    plan.set('targetNutrition', data.targetNutrition);
-  }
-
-  if (data.days !== undefined) {
-    plan.set('days', prepareDietDays(data.days));
-  }
-
-  await plan.save();
-
-  return plan;
 }
 
 /**
@@ -441,7 +709,10 @@ export async function deleteDietPlan(
   const plan = await getAuthorizedDietPlan(planId, actor);
 
   if (plan.status === DietPlanStatus.COMPLETED) {
-    return fail('Completed diet plans cannot be deactivated', 400);
+    return fail(
+      'Completed diet plans cannot be deactivated',
+      400,
+    );
   }
 
   plan.status = DietPlanStatus.INACTIVE;
@@ -456,18 +727,22 @@ export async function deleteDietPlan(
  */
 export async function getTrainerDietPlans(actor: DietActor) {
   if (actor.role !== UserRole.TRAINER) {
-    return fail('Only trainers can access this endpoint', 403);
+    return fail(
+      'Only trainers can access this endpoint',
+      403,
+    );
   }
 
   const branchId = requireBranchId(actor.branchId);
 
-  const plans = await DietPlan.find({
+  return DietPlan.find({
     trainerId: actor.userId,
     branchId,
   })
     .sort({ createdAt: -1 })
-    .populate('memberId', 'name email mobile')
+    .populate(
+      'memberId',
+      'firstName lastName memberId email mobile',
+    )
     .populate('trainerId', 'name email mobile');
-
-  return plans;
 }

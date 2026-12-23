@@ -14,6 +14,7 @@ function sendError(res: Response, message: string) {
 
 const createAllowedFields = [
   'memberId',
+  'memberIds',
   'name',
   'description',
   'startDate',
@@ -23,6 +24,7 @@ const createAllowedFields = [
 ];
 
 const updateAllowedFields = [
+  'memberIds',
   'name',
   'description',
   'startDate',
@@ -30,6 +32,39 @@ const updateAllowedFields = [
   'targetNutrition',
   'days',
 ];
+
+function isValidObjectId(value: unknown): boolean {
+  return (
+    typeof value === 'string' &&
+    /^[0-9a-fA-F]{24}$/.test(value.trim())
+  );
+}
+
+function validateMemberIds(
+  memberIds: unknown,
+): string | null {
+  if (!Array.isArray(memberIds) || memberIds.length === 0) {
+    return 'At least one member ID is required';
+  }
+
+  const usedIds = new Set<string>();
+
+  for (const id of memberIds) {
+    if (!isValidObjectId(id)) {
+      return 'One or more member IDs are invalid';
+    }
+
+    const normalizedId = (id as string).trim().toLowerCase();
+
+    if (usedIds.has(normalizedId)) {
+      return 'Duplicate member IDs are not allowed';
+    }
+
+    usedIds.add(normalizedId);
+  }
+
+  return null;
+}
 
 function isValidDate(value: unknown): boolean {
   if (typeof value !== 'string' && !(value instanceof Date)) {
@@ -219,9 +254,40 @@ function validateDietFields(
     return false;
   }
 
-  if (!isUpdate || body.memberId !== undefined) {
-    if (!nonEmpty(body.memberId)) {
-      sendError(res, 'Member ID is required');
+  // CREATE: accept either memberId or memberIds.
+  if (!isUpdate) {
+    if (
+      body.memberId !== undefined &&
+      body.memberIds !== undefined
+    ) {
+      sendError(
+        res,
+        'Provide either memberId or memberIds, not both',
+      );
+      return false;
+    }
+
+    if (body.memberIds !== undefined) {
+      const memberError = validateMemberIds(body.memberIds);
+
+      if (memberError) {
+        sendError(res, memberError);
+        return false;
+      }
+    } else {
+      if (!isValidObjectId(body.memberId)) {
+        sendError(res, 'A valid member ID is required');
+        return false;
+      }
+    }
+  }
+
+  // UPDATE: memberIds is optional, but if provided it must be valid.
+  if (isUpdate && body.memberIds !== undefined) {
+    const memberError = validateMemberIds(body.memberIds);
+
+    if (memberError) {
+      sendError(res, memberError);
       return false;
     }
   }

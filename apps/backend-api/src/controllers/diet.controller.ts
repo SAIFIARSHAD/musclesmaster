@@ -68,6 +68,7 @@ export const createDietPlanHandler = async (
 
     const input: CreateDietPlanInput = {
       memberId: req.body.memberId,
+      memberIds: req.body.memberIds,
       name: req.body.name,
       description: req.body.description,
       startDate: req.body.startDate,
@@ -246,6 +247,7 @@ export const updateDietPlanHandler = async (
     }
 
     const input: UpdateDietPlanInput = {
+      memberIds: req.body.memberIds,
       name: req.body.name,
       description: req.body.description,
       startDate: req.body.startDate,
