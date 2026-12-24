@@ -4,6 +4,7 @@ import 'trainer_members_screen.dart';
 import 'trainer_profile_screen.dart';
 import 'exercise_library_screen.dart';
 import 'workout_template_list_screen.dart';
+import 'diet_plan_list_screen.dart';
 
 class TrainerDashboard extends StatelessWidget {
   final String userName;
@@ -68,6 +69,16 @@ class TrainerDashboard extends StatelessWidget {
       context,
       MaterialPageRoute(
         builder: (_) => const WorkoutTemplateListScreen(),
+      ),
+    );
+  }
+
+
+  void _openDietPlans(BuildContext context) {
+    Navigator.push(
+      context,
+      MaterialPageRoute(
+        builder: (_) => const DietPlanListScreen(),
       ),
     );
   }
@@ -375,6 +386,13 @@ class TrainerDashboard extends StatelessWidget {
             onTap: () => _openWorkoutTemplates(context),
           ),
           _buildOverviewCard(
+            icon: Icons.restaurant_menu_rounded,
+            title: 'Diet Plans',
+            subtitle: 'Manage nutrition',
+            color: const Color(0xFF34D399),
+            onTap: () => _openDietPlans(context),
+          ),
+          _buildOverviewCard(
             icon: Icons.calendar_month_rounded,
             title: 'My Schedule',
             subtitle: 'View sessions',
@@ -545,6 +563,20 @@ class TrainerDashboard extends StatelessWidget {
               ),
             ],
           ),
+          const SizedBox(height: 12),
+          Row(
+            children: [
+              Expanded(
+                child: _buildWorkspaceTile(
+                  context,
+                  icon: Icons.restaurant_menu_rounded,
+                  title: 'Diet Plans',
+                  subtitle: 'View assigned member diet plans',
+                  color: const Color(0xFF34D399),
+                ),
+              ),
+            ],
+          ),
         ],
       ),
     );
@@ -564,7 +596,9 @@ class TrainerDashboard extends StatelessWidget {
               ? () => _openExerciseLibrary(context)
               : title == 'Workout Templates'
                   ? () => _openWorkoutTemplates(context)
-                  : () => _showMessage(context, title),
+                  : title == 'Diet Plans'
+                      ? () => _openDietPlans(context)
+                      : () => _showMessage(context, title),
       borderRadius: BorderRadius.circular(20),
       child: Container(
         height: 158,
