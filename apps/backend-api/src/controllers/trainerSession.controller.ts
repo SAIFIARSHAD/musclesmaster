@@ -6,6 +6,7 @@ import {
   getTrainerSessionById,
   updateTrainerSession,
   cancelTrainerSession,
+  completeTrainerSession,
   TrainerSessionActor,
 } from '../services/trainerSession.service';
 
@@ -157,6 +158,28 @@ export const cancelSession = async (
     return res.status(200).json({
       success: true,
       message: 'Training session cancelled successfully',
+      data: session,
+    });
+  } catch (error) {
+    return handleError(res, error);
+  }
+};
+
+export const completeSession = async (
+  req: AuthenticatedRequest,
+  res: Response,
+) => {
+  try {
+    const actor = getActor(req);
+
+    const session = await completeTrainerSession(
+      getSessionId(req),
+      actor,
+    );
+
+    return res.status(200).json({
+      success: true,
+      message: 'Training session completed successfully',
       data: session,
     });
   } catch (error) {

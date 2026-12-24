@@ -261,3 +261,24 @@ export const cancelTrainerSession = async (
 
   return session;
 };
+
+export const completeTrainerSession = async (
+  sessionId: string,
+  actor: TrainerSessionActor,
+) => {
+  const session = await getAuthorizedSession(sessionId, actor);
+
+  if (session.status === TrainerSessionStatus.CANCELLED) {
+    throw new Error('Cancelled sessions cannot be completed');
+  }
+
+  if (session.status === TrainerSessionStatus.COMPLETED) {
+    throw new Error('Session is already completed');
+  }
+
+  session.status = TrainerSessionStatus.COMPLETED;
+
+  await session.save();
+
+  return session;
+};

@@ -6,6 +6,7 @@ import {
   getSessions,
   getSessionById,
   updateSession,
+  completeSession,
   cancelSession,
 } from '../controllers/trainerSession.controller';
 
@@ -48,5 +49,8 @@ router.put(
 
 // Cancel a training session.
 router.patch('/:id/cancel', cancelSession);
+
+// Mark a training session as completed.
+router.patch('/:id/complete', completeSession);
 
 export default router;
