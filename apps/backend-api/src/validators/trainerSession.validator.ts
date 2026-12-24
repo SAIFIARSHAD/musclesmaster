@@ -38,6 +38,7 @@ const isValidDate = (value: unknown): boolean =>
   typeof value === 'string' &&
   !Number.isNaN(Date.parse(value));
 
+
 const validateSessionFields = (
   body: Record<string, unknown>,
   isUpdate = false,
@@ -46,6 +47,7 @@ const validateSessionFields = (
     ? allowedUpdateFields
     : allowedCreateFields;
 
+  // Check unsupported fields
   const unknownFields = Object.keys(body).filter(
     (field) => !allowedFields.includes(field),
   );
@@ -54,22 +56,25 @@ const validateSessionFields = (
     return `Unsupported fields: ${unknownFields.join(', ')}`;
   }
 
+  // Validate memberId (required only during creation)
   if (!isUpdate && !isValidObjectId(body.memberId)) {
     return 'Valid memberId is required';
   }
 
+  // Validate title
   if ('title' in body) {
     if (
-  typeof body.title !== 'string' ||
-  body.title.trim().length === 0 ||
-  body.title.trim().length > 120
-) {
+      typeof body.title !== 'string' ||
+      body.title.trim().length === 0 ||
+      body.title.trim().length > 120
+    ) {
       return 'Title is required and must not exceed 120 characters';
     }
   } else if (!isUpdate) {
     return 'Title is required';
   }
 
+  // Validate sessionType
   if ('sessionType' in body) {
     if (
       typeof body.sessionType !== 'string' ||
@@ -81,18 +86,25 @@ const validateSessionFields = (
     }
   }
 
+  // Validate startAt
+  if (!isUpdate && !('startAt' in body)) {
+    return 'startAt is required';
+  }
+
   if ('startAt' in body && !isValidDate(body.startAt)) {
     return 'Valid startAt date is required';
-  } else if (!isUpdate) {
-    return 'startAt is required';
+  }
+
+  // Validate endAt
+  if (!isUpdate && !('endAt' in body)) {
+    return 'endAt is required';
   }
 
   if ('endAt' in body && !isValidDate(body.endAt)) {
     return 'Valid endAt date is required';
-  } else if (!isUpdate) {
-    return 'endAt is required';
   }
 
+  // Validate session timing
   if ('startAt' in body && 'endAt' in body) {
     const startAt = new Date(body.startAt as string);
     const endAt = new Date(body.endAt as string);
@@ -102,6 +114,7 @@ const validateSessionFields = (
     }
   }
 
+  // Validate notes
   if ('notes' in body) {
     if (
       typeof body.notes !== 'string' ||
@@ -111,12 +124,14 @@ const validateSessionFields = (
     }
   }
 
+  // Update request must contain at least one field
   if (isUpdate && Object.keys(body).length === 0) {
     return 'At least one field is required for update';
   }
 
   return null;
 };
+
 
 export const validateCreateTrainerSession = (
   req: Request,
