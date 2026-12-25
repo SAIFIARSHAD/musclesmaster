@@ -5,6 +5,7 @@ import 'trainer_profile_screen.dart';
 import 'exercise_library_screen.dart';
 import 'workout_template_list_screen.dart';
 import 'diet_plan_list_screen.dart';
+import 'trainer_session_list_screen.dart';
 
 class TrainerDashboard extends StatelessWidget {
   final String userName;
@@ -79,6 +80,15 @@ class TrainerDashboard extends StatelessWidget {
       context,
       MaterialPageRoute(
         builder: (_) => const DietPlanListScreen(),
+      ),
+    );
+  }
+
+  void _openSchedule(BuildContext context) {
+    Navigator.push(
+      context,
+      MaterialPageRoute(
+        builder: (_) => const TrainerSessionListScreen(),
       ),
     );
   }
@@ -397,7 +407,7 @@ class TrainerDashboard extends StatelessWidget {
             title: 'My Schedule',
             subtitle: 'View sessions',
             color: const Color(0xFF22B8CF),
-            onTap: () => _showMessage(context, 'My Schedule'),
+            onTap: () => _openSchedule(context),
           ),
         ],
       ),
@@ -598,7 +608,9 @@ class TrainerDashboard extends StatelessWidget {
                   ? () => _openWorkoutTemplates(context)
                   : title == 'Diet Plans'
                       ? () => _openDietPlans(context)
-                      : () => _showMessage(context, title),
+                      : title == 'My Schedule'
+                          ? () => _openSchedule(context)
+                          : () => _showMessage(context, title),
       borderRadius: BorderRadius.circular(20),
       child: Container(
         height: 158,
@@ -714,7 +726,9 @@ class TrainerDashboard extends StatelessWidget {
                   child: InkWell(
                     onTap: action.title == 'Members'
                         ? () => _openMembers(context)
-                        : () => _showMessage(context, action.title),
+                        : action.title == 'Schedule'
+                            ? () => _openSchedule(context)
+                            : () => _showMessage(context, action.title),
                     borderRadius: BorderRadius.circular(17),
                     child: Container(
                       height: 100,
@@ -871,7 +885,9 @@ class TrainerDashboard extends StatelessWidget {
                           ? () => _openMembers(context)
                           : item.title == 'Profile'
                               ? () => _openProfile(context)
-                              : () => _showMessage(context, item.title),
+                              : item.title == 'Schedule'
+                                  ? () => _openSchedule(context)
+                                  : () => _showMessage(context, item.title),
                   borderRadius: BorderRadius.circular(14),
                   child: Padding(
                     padding: const EdgeInsets.symmetric(vertical: 6),
