@@ -12,6 +12,7 @@ export interface AuthRequest extends Request {
   };
 }
 
+
 export const authenticate = async (
   req: AuthRequest,
   res: Response,

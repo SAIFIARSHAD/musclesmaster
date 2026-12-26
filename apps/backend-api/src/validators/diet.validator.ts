@@ -1,4 +1,3 @@
-
 import { Request, Response, NextFunction } from 'express';
 import { MealType } from '../models/DietPlan.model';
 

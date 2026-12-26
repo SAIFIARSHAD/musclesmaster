@@ -20,7 +20,7 @@ const getSessionId = (req: Request): string => {
   return id || '';
 };
 
-interface AuthenticatedRequest extends Request {
+interface  AuthenticatedRequest extends Request {
   user?: {
     userId?: string;
     id?: string;

@@ -1,5 +1,4 @@
 import { Router } from 'express';
-
 import {
   qrCheckInHandler,
   generateMemberQrHandler,
@@ -50,7 +49,6 @@ router.post(
   validateRequest,
   qrCheckInHandler,
 );
-
 
 // Reception Manual Check-in.
 router.post(

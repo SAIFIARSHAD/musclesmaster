@@ -8,7 +8,7 @@ import {
   updateUserStatus,
   getMyProfile,
   type UserActor,
-} from '../services/user.service';
+} from '../services/user.service'; 
 import { UserRole } from '../constants/roles.enum';
 import { User } from '../models/User.model';
 

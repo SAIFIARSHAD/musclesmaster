@@ -1,4 +1,3 @@
-
 import { Request, Response, NextFunction } from 'express';
 
 const nonEmpty = (value: unknown): value is string =>

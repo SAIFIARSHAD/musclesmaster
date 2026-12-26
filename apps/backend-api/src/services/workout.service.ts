@@ -1,4 +1,3 @@
-
 import mongoose from 'mongoose';
 
 import { Member, MemberStatus } from '../models/Member.model';

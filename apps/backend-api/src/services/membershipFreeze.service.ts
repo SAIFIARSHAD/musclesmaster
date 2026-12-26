@@ -23,7 +23,6 @@ export interface RequestFreezeInput {
   requestedDays: number;
   reason: string;
 }
-
 export interface ReviewFreezeInput {
   requestId: string;
   decision: 'APPROVE' | 'REJECT';
