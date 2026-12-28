@@ -1,4 +1,3 @@
-
 class DietNutrition {
   final double calories;
   final double protein;

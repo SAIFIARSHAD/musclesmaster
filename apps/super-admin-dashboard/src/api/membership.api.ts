@@ -1,4 +1,3 @@
-
 import axiosInstance from './axiosInstance';
 
 export type MembershipStatus =

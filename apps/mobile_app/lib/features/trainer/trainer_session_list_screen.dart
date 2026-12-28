@@ -1,4 +1,3 @@
-
 import 'package:material_ui/material_ui.dart';
 
 import 'trainer_session_model.dart';
@@ -414,42 +413,42 @@ Future<void> _completeSession(
               ),
             ],
             if (isScheduled) ...[
-  const SizedBox(height: 12),
-  const Divider(color: _borderColor),
-  Row(
-  children: [
-    Expanded(
-      child: TextButton.icon(
-        onPressed: () => _cancelSession(session),
-        icon: const Icon(
-          Icons.cancel_outlined,
-          color: Colors.redAccent,
-          size: 18,
-        ),
-        label: const Text(
-          'Cancel',
-          style: TextStyle(color: Colors.redAccent),
-        ),
-      ),
-    ),
-    const SizedBox(width: 8),
-    Expanded(
-      child: ElevatedButton.icon(
-        onPressed: () => _completeSession(session),
-        style: ElevatedButton.styleFrom(
-          backgroundColor: Colors.green,
-          foregroundColor: Colors.white,
-        ),
-        icon: const Icon(
-          Icons.check_circle_outline,
-          size: 18,
-        ),
-        label: const Text('Complete'),
-      ),
-    ),
-  ],
-),
-],
+              const SizedBox(height: 12),
+              const Divider(color: _borderColor),
+              Row(
+              children: [
+                Expanded(
+                  child: TextButton.icon(
+                    onPressed: () => _cancelSession(session),
+                    icon: const Icon(
+                      Icons.cancel_outlined,
+                      color: Colors.redAccent,
+                      size: 18,
+                    ),
+                    label: const Text(
+                      'Cancel',
+                      style: TextStyle(color: Colors.redAccent),
+                    ),
+                  ),
+                ),
+                const SizedBox(width: 8),
+                Expanded(
+                  child: ElevatedButton.icon(
+                    onPressed: () => _completeSession(session),
+                    style: ElevatedButton.styleFrom(
+                      backgroundColor: Colors.green,
+                      foregroundColor: Colors.white,
+                    ),
+                    icon: const Icon(
+                      Icons.check_circle_outline,
+                      size: 18,
+                    ),
+                    label: const Text('Complete'),
+                  ),
+                ),
+              ],
+            ),
+            ],
           ],
         ),
       ),

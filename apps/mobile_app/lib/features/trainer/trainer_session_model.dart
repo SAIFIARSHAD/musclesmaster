@@ -1,4 +1,3 @@
-
 class TrainerSessionModel {
   final String id;
   final String memberId;
