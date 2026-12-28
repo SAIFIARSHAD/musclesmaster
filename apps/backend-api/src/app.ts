@@ -18,6 +18,7 @@ import receptionRoutes from './routes/reception.routes';
 import workoutRoutes from './routes/workout.routes';
 import dietRoutes from './routes/diet.routes';
 import trainerSessionRoutes from './routes/trainerSession.routes';
+import fitnessProgressRoutes from './routes/fitnessProgress.routes';
 
 
 const app: Application = express();
@@ -61,5 +62,6 @@ app.use('/api/reception', receptionRoutes);
 app.use('/api/workouts', workoutRoutes);
 app.use('/api/diets', dietRoutes);
 app.use('/api/trainer-sessions', trainerSessionRoutes);
+app.use('/api/fitness-progress', fitnessProgressRoutes);
 
 export default app;
