@@ -6,6 +6,7 @@ import 'exercise_library_screen.dart';
 import 'workout_template_list_screen.dart';
 import 'diet_plan_list_screen.dart';
 import 'trainer_session_list_screen.dart';
+import 'add_fitness_progress_screen.dart';
 
 class TrainerDashboard extends StatelessWidget {
   final String userName;
@@ -92,6 +93,15 @@ class TrainerDashboard extends StatelessWidget {
       ),
     );
   }
+
+  void _openFitnessProgress(BuildContext context) {
+  Navigator.push(
+    context,
+    MaterialPageRoute(
+      builder: (_) => const AddFitnessProgressScreen(),
+    ),
+  );
+}
 
   // ---------------------------------------------------------
   // BUILD
@@ -409,6 +419,13 @@ class TrainerDashboard extends StatelessWidget {
             color: const Color(0xFF22B8CF),
             onTap: () => _openSchedule(context),
           ),
+          _buildOverviewCard(
+            icon: Icons.monitor_weight_rounded,
+            title: 'Fitness Progress',
+            subtitle: 'Track member fitness',
+            color: const Color(0xFFF59E0B),
+            onTap: () => _openFitnessProgress(context),
+          ),
         ],
       ),
     );
@@ -587,6 +604,21 @@ class TrainerDashboard extends StatelessWidget {
               ),
             ],
           ),
+          const SizedBox(height: 12),
+          Row(
+            children: [
+              Expanded(
+                child: _buildWorkspaceTile(
+                  context,
+                  icon: Icons.monitor_weight_rounded,
+                  title: 'Fitness Progress',
+                  subtitle: 'Record and track member fitness',
+                  color: const Color(0xFFF59E0B),
+                ),
+              ),
+            ],
+          ),
+
         ],
       ),
     );
@@ -601,17 +633,19 @@ class TrainerDashboard extends StatelessWidget {
   }) {
     return InkWell(
       onTap: title == 'My Members'
-          ? () => _openMembers(context)
-          : title == 'Exercise Library'
-              ? () => _openExerciseLibrary(context)
-              : title == 'Workout Templates'
-                  ? () => _openWorkoutTemplates(context)
-                  : title == 'Diet Plans'
-                      ? () => _openDietPlans(context)
-                      : title == 'My Schedule'
-                          ? () => _openSchedule(context)
-                          : () => _showMessage(context, title),
-      borderRadius: BorderRadius.circular(20),
+    ? () => _openMembers(context)
+    : title == 'Exercise Library'
+        ? () => _openExerciseLibrary(context)
+        : title == 'Workout Templates'
+            ? () => _openWorkoutTemplates(context)
+            : title == 'Diet Plans'
+                ? () => _openDietPlans(context)
+                : title == 'My Schedule'
+                    ? () => _openSchedule(context)
+                    : title == 'Fitness Progress'
+                        ? () => _openFitnessProgress(context)
+                        : () => _showMessage(context, title),
+borderRadius: BorderRadius.circular(20),
       child: Container(
         height: 158,
         padding: const EdgeInsets.all(14),
