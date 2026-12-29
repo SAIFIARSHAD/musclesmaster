@@ -4,6 +4,7 @@ import 'membership_details_screen.dart';
 import 'attendance_history_screen.dart';
 import 'workout_plan_screen.dart';
 import 'diet_plan_screen.dart';
+import 'member_fitness_progress_screen.dart';
 
 import 'membership_model.dart';
 import 'membership_service.dart';
@@ -115,6 +116,15 @@ void _openDietPlan(BuildContext context) {
     context,
     MaterialPageRoute(
       builder: (_) => const DietPlanScreen(),
+    ),
+  );
+}
+
+void _openFitnessProgress(BuildContext context) {
+  Navigator.push(
+    context,
+    MaterialPageRoute(
+      builder: (_) => const MemberFitnessProgressScreen(),
     ),
   );
 }
@@ -871,32 +881,50 @@ void _openDietPlan(BuildContext context) {
   // WORKOUT AND DIET PLAN
   // ---------------------------------------------------------
 
-  Widget _buildPlansSection(BuildContext context) {
-    return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 20),
-      child: Row(
-        children: [
-          Expanded(
-            child: _buildPlanCard(
-              context,
-              icon: Icons.fitness_center_rounded,
-              title: 'Your Workout Plan',
-              subtitle: 'View your assigned workout',
+Widget _buildPlansSection(BuildContext context) {
+  return Padding(
+    padding: const EdgeInsets.symmetric(horizontal: 20),
+    child: Column(
+      children: [
+        Row(
+          children: [
+            Expanded(
+              child: _buildPlanCard(
+                context,
+                icon: Icons.fitness_center_rounded,
+                title: 'Your Workout Plan',
+                subtitle: 'View your assigned workout',
+              ),
             ),
-          ),
-          const SizedBox(width: 12),
-          Expanded(
-            child: _buildPlanCard(
-              context,
-              icon: Icons.restaurant_rounded,
-              title: 'Your Diet Plan',
-              subtitle: 'View your nutrition plan',
+            const SizedBox(width: 12),
+            Expanded(
+              child: _buildPlanCard(
+                context,
+                icon: Icons.restaurant_rounded,
+                title: 'Your Diet Plan',
+                subtitle: 'View your nutrition plan',
+              ),
             ),
-          ),
-        ],
-      ),
-    );
-  }
+          ],
+        ),
+        const SizedBox(height: 12),
+        Row(
+          children: [
+            Expanded(
+              child: _buildPlanCard(
+                context,
+                icon: Icons.monitor_weight_rounded,
+                title: 'Fitness Progress',
+                subtitle: 'Track your fitness journey',
+              ),
+            ),
+            const Expanded(child: SizedBox()),
+          ],
+        ),
+      ],
+    ),
+  );
+}
 
   Widget _buildPlanCard(
     BuildContext context, {
@@ -953,6 +981,8 @@ onPressed: () {
     _openWorkoutPlan(context);
   } else if (title == 'Your Diet Plan') {
     _openDietPlan(context);
+  } else if (title == 'Fitness Progress') {
+    _openFitnessProgress(context);
   } else {
     _showMessage(context, title);
   }
