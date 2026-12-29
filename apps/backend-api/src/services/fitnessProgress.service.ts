@@ -1,4 +1,3 @@
-
 import mongoose from 'mongoose';
 
 import { Member, MemberStatus } from '../models/Member.model';
@@ -160,6 +159,9 @@ export async function createFitnessProgress(
   if (Number.isNaN(recordedAt.getTime())) {
     return fail('Invalid recorded date', 400);
   }
+  if (recordedAt.getTime() > Date.now()) {
+  return fail('Recorded date cannot be in the future', 400);
+}
 
   const session = await mongoose.startSession();
 
@@ -182,35 +184,43 @@ export async function createFitnessProgress(
 
       await progress.save({ session });
 
-      const profile = await MemberProfile.findOne({
-        memberId: member._id,
-      }).session(session);
+// Get the latest fitness progress record.
+const latestProgress = await FitnessProgress.findOne({
+  memberId: member._id,
+})
+  .sort({ recordedAt: -1, createdAt: -1 })
+  .session(session);
 
-      const memberProfile =
-        profile ?? new MemberProfile({ memberId: member._id });
+if (!latestProgress) {
+  throw new Error('Latest fitness progress could not be found');
+}
 
-      memberProfile.weight = data.weight;
+// Synchronize MemberProfile from the latest trainer record only.
+const profile = await MemberProfile.findOne({
+  memberId: member._id,
+}).session(session);
 
-      if (data.height !== undefined) {
-        memberProfile.height = data.height;
-      }
+const memberProfile =
+  profile ?? new MemberProfile({ memberId: member._id });
 
-      if (data.fitnessGoal !== undefined) {
-        memberProfile.fitnessGoal = data.fitnessGoal.trim();
-      }
+memberProfile.weight = latestProgress.weight;
+memberProfile.height = latestProgress.height;
+memberProfile.fitnessGoal = latestProgress.fitnessGoal;
 
-      if (memberProfile.height && memberProfile.weight) {
-        const heightInMetres = memberProfile.height / 100;
+if (latestProgress.height && latestProgress.weight) {
+  const heightInMetres = latestProgress.height / 100;
 
-        memberProfile.bmi = Number(
-          (
-            memberProfile.weight /
-            (heightInMetres * heightInMetres)
-          ).toFixed(2),
-        );
-      }
+  memberProfile.bmi = Number(
+    (
+      latestProgress.weight /
+      (heightInMetres * heightInMetres)
+    ).toFixed(2),
+  );
+} else {
+  memberProfile.bmi = undefined;
+}
 
-      await memberProfile.save({ session });
+await memberProfile.save({ session });
 
       createdProgress = progress.toObject();
     });
