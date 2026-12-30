@@ -5,6 +5,7 @@ import 'attendance_history_screen.dart';
 import 'workout_plan_screen.dart';
 import 'diet_plan_screen.dart';
 import 'member_fitness_progress_screen.dart';
+import 'member_sessions_screen.dart';
 
 import 'membership_model.dart';
 import 'membership_service.dart';
@@ -1014,7 +1015,7 @@ onPressed: () {
 
   Widget _buildQuickActions(BuildContext context) {
     final actions = [
-      (icon: Icons.event_available_rounded, title: 'Book Session'),
+      (icon: Icons.event_available_rounded, title: 'My Sessions'),
       (icon: Icons.person_rounded, title: 'Consult PT'),
       (icon: Icons.trending_up_rounded, title: 'Track Progress'),
       (icon: Icons.local_drink_rounded, title: 'Supplements'),
@@ -1046,7 +1047,18 @@ onPressed: () {
                 child: Padding(
                   padding: const EdgeInsets.only(right: 8),
                   child: InkWell(
-                    onTap: () => _showMessage(context, action.title),
+                    onTap: () {
+                      if (action.title == 'My Sessions') {
+                        Navigator.push(
+                          context,
+                          MaterialPageRoute(
+                            builder: (_) => const MemberSessionsScreen(),
+                          ),
+                        );
+                      } else {
+                        _showMessage(context, action.title);
+                      }
+                    },
                     borderRadius: BorderRadius.circular(17),
                     child: Container(
                       height: 100,

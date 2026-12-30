@@ -100,4 +100,86 @@ class AppTheme {
       ),
     );
   }
+
+
+  static ThemeData get lightTheme {
+    const Color lightBackground = Color(0xFFF5F6FA);
+    const Color lightSurface = Colors.white;
+    const Color darkText = Color(0xFF101C35);
+    const Color secondaryText = Color(0xFF64748B);
+
+    final colorScheme = ColorScheme.fromSeed(
+      seedColor: orange,
+      brightness: Brightness.light,
+    );
+
+    return ThemeData(
+      useMaterial3: true,
+      brightness: Brightness.light,
+      colorScheme: colorScheme.copyWith(
+        primary: orange,
+        secondary: lightOrange,
+        surface: lightSurface,
+      ),
+      scaffoldBackgroundColor: lightBackground,
+      appBarTheme: const AppBarTheme(
+        backgroundColor: lightSurface,
+        foregroundColor: darkText,
+        elevation: 0,
+        centerTitle: false,
+      ),
+      cardTheme: CardThemeData(
+        color: lightSurface,
+        elevation: 0,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(18),
+        ),
+      ),
+      inputDecorationTheme: InputDecorationTheme(
+        filled: true,
+        fillColor: lightSurface,
+        hintStyle: const TextStyle(color: secondaryText),
+        border: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(14),
+          borderSide: BorderSide.none,
+        ),
+        enabledBorder: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(14),
+          borderSide: const BorderSide(
+            color: Color(0xFFE2E8F0),
+          ),
+        ),
+        focusedBorder: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(14),
+          borderSide: const BorderSide(
+            color: orange,
+            width: 1.5,
+          ),
+        ),
+      ),
+      elevatedButtonTheme: ElevatedButtonThemeData(
+        style: ElevatedButton.styleFrom(
+          backgroundColor: orange,
+          foregroundColor: Colors.white,
+          minimumSize: const Size(double.infinity, 52),
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(14),
+          ),
+        ),
+      ),
+      textTheme: const TextTheme(
+        headlineMedium: TextStyle(
+          color: darkText,
+          fontWeight: FontWeight.w800,
+        ),
+        titleLarge: TextStyle(
+          color: darkText,
+          fontWeight: FontWeight.w700,
+        ),
+        bodyLarge: TextStyle(color: darkText),
+        bodyMedium: TextStyle(color: secondaryText),
+      ),
+    );
+  }
+
 }
