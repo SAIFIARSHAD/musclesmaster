@@ -281,3 +281,27 @@ export const completeTrainerSession = async (
 
   return session;
 };
+
+
+export const getMyTrainerSessions = async (
+  actor: TrainerSessionActor,
+) => {
+  if (actor.role !== UserRole.MEMBER) {
+    throw new Error('Only members can view their training sessions');
+  }
+
+  const member = await Member.findOne({
+    userId: actor.userId,
+  });
+
+  if (!member) {
+    throw new Error('Member profile not found');
+  }
+
+  return TrainerSession.find({
+    memberId: member._id,
+  })
+    .populate('trainerId', 'name email mobile')
+    .sort({ startAt: 1 });
+};
+

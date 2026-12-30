@@ -7,6 +7,7 @@ import {
   updateSession,
   completeSession,
   cancelSession,
+  getMySessions,
 } from '../controllers/trainerSession.controller';
 
 import { authenticate } from '../middlewares/auth.middleware';
@@ -20,10 +21,14 @@ import {
 
 const router = Router();
 
-// All trainer session APIs require authentication.
 router.use(authenticate);
 
-// Only trainers can manage their training sessions.
+router.get(
+  '/my-sessions',
+  allowRoles(UserRole.MEMBER),
+  getMySessions,
+);
+
 router.use(allowRoles(UserRole.TRAINER));
 
 // Get trainer's scheduled sessions.
