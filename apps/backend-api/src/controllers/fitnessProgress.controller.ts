@@ -1,4 +1,3 @@
-
 import { Response, NextFunction } from 'express';
 
 import { AuthRequest } from '../middlewares/auth.middleware';
