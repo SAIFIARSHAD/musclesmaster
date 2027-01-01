@@ -6,6 +6,7 @@ import 'app_theme.dart';
 
 class ThemeController extends ChangeNotifier {
   static const String _themeKey = 'is_dark_mode';
+  static final ThemeController instance = ThemeController();
 
   bool _isDarkMode = true;
   bool _isInitialized = false;

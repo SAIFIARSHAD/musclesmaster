@@ -1,6 +1,6 @@
+
 import { useState } from 'react';
 import { Outlet } from 'react-router-dom';
-
 import Sidebar from './Sidebar';
 import Header from './Header';
 import Footer from './Footer';
@@ -10,7 +10,7 @@ export default function DashboardLayout() {
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
 
   return (
-    <div className="min-h-screen bg-[#F5F7FB]">
+    <div className="min-h-screen bg-[#F3F6FC]">
       <Sidebar
         open={sidebarOpen}
         onClose={() => setSidebarOpen(false)}
@@ -27,8 +27,8 @@ export default function DashboardLayout() {
       >
         <Header onMenuClick={() => setSidebarOpen(true)} />
 
-        <main className="min-h-[calc(100vh-145px)] px-4 py-6 sm:px-7 sm:py-8 lg:px-9">
-          <div className="mx-auto w-full max-w-[1500px]">
+        <main className="min-h-[calc(100vh-145px)] px-4 py-4 sm:px-6 sm:py-5 lg:px-7">
+          <div className="mx-auto w-full max-w-[1600px]">
             <Outlet />
           </div>
         </main>

@@ -26,7 +26,7 @@ export default function DashboardLayout() {
       >
         <Header onMenuClick={() => setSidebarOpen(true)} />
 
-        <main className="min-h-[calc(100vh-145px)] px-4 py-6 sm:px-7 sm:py-8 lg:px-9">
+        <main className="min-h-[calc(100vh-145px)] px-4 pt-4 pb-5 sm:px-7 sm:pt-5 sm:pb-6 lg:px-9">
           <div className="mx-auto w-full max-w-[1500px]">
             <Outlet />
           </div>

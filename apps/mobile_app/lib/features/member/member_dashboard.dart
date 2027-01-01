@@ -6,6 +6,8 @@ import 'workout_plan_screen.dart';
 import 'diet_plan_screen.dart';
 import 'member_fitness_progress_screen.dart';
 import 'member_sessions_screen.dart';
+import '../../core/theme/theme_controller.dart';
+import '../../core/theme/theme_toggle_button.dart';
 
 import 'membership_model.dart';
 import 'membership_service.dart';
@@ -212,6 +214,9 @@ void _openFitnessProgress(BuildContext context) {
               ),
             ),
           ),
+          ThemeToggleButton(
+  controller: ThemeController.instance,
+),
           IconButton(
             onPressed: () => _showMessage(context, 'Notifications'),
             icon: const Icon(

@@ -2,26 +2,45 @@ import 'package:material_ui/material_ui.dart';
 
 import 'core/network/api_client.dart';
 import 'core/routes/app_router.dart';
-import 'core/theme/app_theme.dart';
+import 'core/theme/theme_controller.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
 
   await ApiClient.initialize();
 
-  runApp(const MusclesMasterApp());
+  final themeController = ThemeController.instance;
+  await themeController.loadTheme();
+
+  runApp(
+    MusclesMasterApp(
+      themeController: themeController,
+    ),
+  );
 }
 
 class MusclesMasterApp extends StatelessWidget {
-  const MusclesMasterApp({super.key});
+  final ThemeController themeController;
+
+  const MusclesMasterApp({
+    super.key,
+    required this.themeController,
+  });
 
   @override
   Widget build(BuildContext context) {
-    return MaterialApp.router(
-      title: 'MusclesMaster AI',
-      debugShowCheckedModeBanner: false,
-      theme: AppTheme.darkTheme,
-      routerConfig: appRouter,
+    return ListenableBuilder(
+      listenable: themeController,
+      builder: (context, child) {
+       return MaterialApp.router(
+  key: ValueKey(themeController.isDarkMode),
+  title: 'MusclesMaster AI',
+  debugShowCheckedModeBanner: false,
+  theme: themeController.currentTheme,
+  themeAnimationDuration: Duration.zero,
+  routerConfig: appRouter,
+);
+      },
     );
   }
 }

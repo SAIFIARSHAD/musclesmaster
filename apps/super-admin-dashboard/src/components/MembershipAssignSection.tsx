@@ -192,9 +192,7 @@ export default function MembershipAssignSection() {
 
   const selectedPlan = activePlans.find((plan) => plan._id === planId);
 
-  const selectedBranch = branches.find(
-    (branch) => branch._id === selectedBranchId
-  );
+
 
   const handleBranchChange = (branchId: string) => {
     setSelectedBranchId(branchId);
